@@ -1,4 +1,9 @@
-<?php $title = 'Iniciar Sesión - Administrador'; ?>
+<?php
+
+use App\Core\View;
+
+$title = 'Iniciar Sesión - Administrador';
+?>
 
 <div class="container my-5">
     <div class="row justify-content-center">

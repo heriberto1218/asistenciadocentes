@@ -1,4 +1,9 @@
-<?php $title = 'Panel de Administración'; ?>
+<?php
+
+use App\Core\View;
+
+$title = 'Panel de Administración';
+?>
 
 <div class="container my-5">
     <div class="row mb-4">

@@ -1,4 +1,9 @@
-<?php $title = 'Reporte de Horas por Docente'; ?>
+<?php
+
+use App\Core\View;
+
+$title = 'Reporte de Horas por Docente';
+?>
 
 <div class="container-fluid my-5">
     <div class="row mb-4">
