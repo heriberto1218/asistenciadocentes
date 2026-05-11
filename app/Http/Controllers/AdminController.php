@@ -12,7 +12,7 @@ class AdminController
     public function __construct()
     {
         AuthMiddleware::requireAdmin();
-        $this->db = Database::getInstance();
+        $this->db = Database::connection();
     }
 
     public function dashboard()

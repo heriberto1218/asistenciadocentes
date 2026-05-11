@@ -10,7 +10,7 @@ class AuthController
 
     public function __construct()
     {
-        $this->db = Database::getInstance();
+        $this->db = Database::connection();
     }
 
     public function login()
