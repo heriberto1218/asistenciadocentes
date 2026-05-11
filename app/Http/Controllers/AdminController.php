@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Core\Database;
+use App\Core\View;
 use App\Http\Middleware\AuthMiddleware;
 
 class AdminController
@@ -21,7 +22,8 @@ class AdminController
         $totalClases = $this->db->query('SELECT COUNT(*) as count FROM clases_dictadas')->fetch()['count'];
         $totalHoras = $this->db->query('SELECT SUM(numero_horas) as total FROM clases_dictadas')->fetch()['total'] ?? 0;
 
-        return view('admin/dashboard', [
+        return View::render('admin/dashboard', [
+            'title' => 'Panel de Administración',
             'totalDocentes' => $totalDocentes,
             'totalClases' => $totalClases,
             'totalHoras' => $totalHoras
@@ -74,7 +76,8 @@ class AdminController
 
         ksort($meses);
 
-        return view('admin/teacher-hours-report', [
+        return View::render('admin/teacher-hours-report', [
+            'title' => 'Reporte de Horas por Docente',
             'docentes' => $docentes,
             'meses' => array_keys($meses)
         ]);

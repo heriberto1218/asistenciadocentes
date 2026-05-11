@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Core\Database;
+use App\Core\View;
 
 class AuthController
 {
@@ -15,7 +16,9 @@ class AuthController
 
     public function login()
     {
-        return view('auth/login');
+        return View::render('auth/login', [
+            'title' => 'Iniciar Sesión - Administrador',
+        ]);
     }
 
     public function authenticate()
