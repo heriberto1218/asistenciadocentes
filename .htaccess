@@ -1,0 +1,17 @@
+Options -Indexes
+
+RewriteEngine On
+
+# Bloquea carpetas internas cuando el proyecto se sube completo a htdocs.
+RewriteRule ^(app|config|database|resources|routes)(/|$) - [F,L]
+RewriteRule ^(composer\.json|README\.md|INFINITYFREE\.md)$ - [F,L]
+
+# Sirve archivos publicos como /assets/logo-cpu-unamba.jpeg desde public/assets.
+RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f [OR]
+RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -d
+RewriteRule ^(.*)$ public/$1 [L]
+
+# Envia las rutas MVC al front controller.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ public/index.php [L]

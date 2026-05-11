@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="92" viewBox="0 0 360 92" role="img" aria-labelledby="title desc">
+  <title id="title">Centro Preuniversitario CPU UNAMBA</title>
+  <desc id="desc">Logo institucional con sello CPU y texto Centro Preuniversitario.</desc>
+  <defs>
+    <radialGradient id="sealBg" cx="50%" cy="44%" r="58%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="58%" stop-color="#e9f8ff"/>
+      <stop offset="100%" stop-color="#d4eefb"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="8" y1="10" x2="86" y2="86">
+      <stop offset="0%" stop-color="#f8d77a"/>
+      <stop offset="46%" stop-color="#b6842f"/>
+      <stop offset="100%" stop-color="#f0c85d"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(5 4)">
+    <circle cx="42" cy="42" r="37" fill="none" stroke="url(#gold)" stroke-width="12" stroke-dasharray="7 4"/>
+    <circle cx="42" cy="42" r="34" fill="url(#sealBg)" stroke="#f6fbff" stroke-width="4"/>
+    <circle cx="42" cy="42" r="27" fill="none" stroke="#c9d6e8" stroke-width="2"/>
+
+    <path d="M18 34 C28 22, 53 20, 66 35" fill="none" stroke="#8ab2dc" stroke-width="3" opacity=".8"/>
+    <path d="M20 50 C34 61, 51 62, 64 51" fill="none" stroke="#8ab2dc" stroke-width="3" opacity=".8"/>
+
+    <text x="42" y="50" text-anchor="middle"
+          font-family="Arial Black, Arial, Helvetica, sans-serif"
+          font-size="24" font-weight="900" fill="#222699">CPU</text>
+    <text x="42" y="24" text-anchor="middle"
+          font-family="Arial, Helvetica, sans-serif"
+          font-size="7" font-weight="800" fill="#222699">CENTRO PRE UNIVERSITARIO</text>
+    <text x="42" y="69" text-anchor="middle"
+          font-family="Arial, Helvetica, sans-serif"
+          font-size="9" font-weight="900" fill="#222699">UNAMBA</text>
+  </g>
+
+  <g transform="translate(91 13)">
+    <text x="0" y="36"
+          font-family="Arial Black, Arial, Helvetica, sans-serif"
+          font-size="44" font-weight="900" fill="#020064"
+          letter-spacing="-1">CENTRO</text>
+    <text x="3" y="61"
+          font-family="Arial Black, Arial, Helvetica, sans-serif"
+          font-size="20" font-weight="900" fill="#4b5563"
+          letter-spacing=".6">PREUNIVERSITARIO</text>
+  </g>
+</svg>
