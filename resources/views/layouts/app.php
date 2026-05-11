@@ -1,8 +1,11 @@
 <?php
 
 use App\Core\View;
+use App\Http\Middleware\AuthMiddleware;
 
 $active = $active ?? '';
+$isAuthenticated = AuthMiddleware::isAuthenticated();
+$isAdmin = AuthMiddleware::isAdmin();
 
 ?>
 <!doctype html>
@@ -187,6 +190,28 @@ $active = $active ?? '';
                         <a class="nav-link <?= $active === 'registros' ? 'active fw-bold' : '' ?>" href="/clases">
                             <i class="bi bi-table me-1"></i> Registros
                         </a>
+                    </div>
+                    <div class="navbar-nav ms-auto gap-lg-2">
+                        <?php if ($isAdmin): ?>
+                            <a class="nav-link" href="/admin/dashboard" title="Panel de Administración">
+                                <i class="bi bi-shield-lock"></i> Admin
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if ($isAuthenticated): ?>
+                            <span class="nav-link text-muted">
+                                <i class="bi bi-person-circle"></i> <?= View::e($_SESSION['user']['email']); ?>
+                            </span>
+                            <form method="POST" action="/logout" style="display: inline;">
+                                <button type="submit" class="nav-link border-0 bg-transparent" style="cursor: pointer;">
+                                    <i class="bi bi-box-arrow-right"></i> Logout
+                                </button>
+                            </form>
+                        <?php else: ?>
+                            <a class="nav-link" href="/login">
+                                <i class="bi bi-box-arrow-in-right"></i> Admin Login
+                            </a>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

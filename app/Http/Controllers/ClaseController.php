@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Core\View;
 use App\Models\ClaseDictada;
 use App\Models\Docente;
+use App\Http\Middleware\AuthMiddleware;
 
 final class ClaseController
 {
@@ -35,6 +36,8 @@ final class ClaseController
 
     public function exportExcel(): string
     {
+        AuthMiddleware::requireAdmin();
+
         $clases = ClaseDictada::all();
         $totalesPorMes = ClaseDictada::totalHorasPorMes();
         $filename = 'registro-clases-' . date('Y-m-d') . '.xls';

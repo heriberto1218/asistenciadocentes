@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\View;
+use App\Http\Middleware\AuthMiddleware;
 
 $dias = [
     1 => 'Lunes',
@@ -33,6 +34,7 @@ $nombreMes = static function (string $periodo) use ($meses): string {
 };
 
 $currentMonth = null;
+$isAdmin = AuthMiddleware::isAdmin();
 
 ?>
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
@@ -42,9 +44,11 @@ $currentMonth = null;
         <p class="text-secondary mb-0">Formato mensual con dia, tema desarrollado, horario y total de horas dictadas.</p>
     </div>
     <div class="d-flex flex-column flex-sm-row gap-2">
-        <a class="btn btn-info fw-bold" href="/clases/exportar-excel">
-            <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
-        </a>
+        <?php if ($isAdmin): ?>
+            <a class="btn btn-info fw-bold" href="/clases/exportar-excel">
+                <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
+            </a>
+        <?php endif; ?>
         <a class="btn btn-primary" href="/clases/crear">
             <i class="bi bi-plus-circle me-1"></i> Registrar clase
         </a>

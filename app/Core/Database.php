@@ -25,6 +25,17 @@ final class Database
     public static function migrate(): void
     {
         self::connection()->exec(
+            "CREATE TABLE IF NOT EXISTS users (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                email VARCHAR(150) NOT NULL UNIQUE,
+                password VARCHAR(255) NOT NULL,
+                is_admin BOOLEAN DEFAULT FALSE,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        self::connection()->exec(
             "CREATE TABLE IF NOT EXISTS docentes (
                 id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 nombres VARCHAR(120) NOT NULL,
