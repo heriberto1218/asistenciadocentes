@@ -36,7 +36,8 @@ class AuthController
         $stmt->execute([$email]);
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        if (!$user || !password_verify($password, $user['password'])) {
+        // Comparación directa en texto plano (sin encriptación)
+        if (!$user || $password !== $user['password']) {
             $_SESSION['flash']['error'] = 'Email o contraseña incorrectos';
             header('Location: /login');
             exit;
@@ -49,7 +50,9 @@ class AuthController
         ];
 
         $_SESSION['flash']['success'] = 'Bienvenido ' . $email;
-        header('Location: /');
+
+        $redirect = $user['is_admin'] ? '/admin/dashboard' : '/';
+        header('Location: ' . $redirect);
         exit;
     }
 

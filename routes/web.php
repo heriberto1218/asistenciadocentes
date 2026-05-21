@@ -28,4 +28,12 @@ $router->post('/clases', [ClaseController::class, 'store']);
 
 // Admin routes
 $router->get('/admin/dashboard', [AdminController::class, 'dashboard']);
+$router->get('/admin/horas-dictadas', [AdminController::class, 'manageHours']);
+$router->post('/admin/horas-dictadas', [AdminController::class, 'storeHours']);
+$router->get('/admin/horas-dictadas/{id}/editar', [AdminController::class, 'editHours']);
+$router->put('/admin/horas-dictadas/{id}', [AdminController::class, 'updateHours']);
+$router->delete('/admin/horas-dictadas/{id}', [AdminController::class, 'destroyHours']);
 $router->get('/admin/reportes/horas-docentes', [AdminController::class, 'teacherHoursReport']);
+$router->get('/admin/reportes/horas-docentes/excel', [AdminController::class, 'exportTeacherHoursExcel']);
+$router->get('/admin/docentes/{id}', [AdminController::class, 'teacherDetail']);
+$router->get('/admin/docentes/{id}/excel', [AdminController::class, 'exportTeacherDetailExcel']);

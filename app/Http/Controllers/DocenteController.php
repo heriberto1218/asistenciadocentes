@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Core\View;
 use App\Models\Docente;
+use App\Http\Middleware\AuthMiddleware;
 
 final class DocenteController
 {
@@ -60,6 +61,7 @@ final class DocenteController
 
     public function edit(string $id): string
     {
+        AuthMiddleware::requireAdmin();
         return View::render('docentes/create', [
             'title' => 'Modificar docente',
             'active' => 'docentes',
@@ -75,6 +77,7 @@ final class DocenteController
 
     public function update(string $id): string
     {
+        AuthMiddleware::requireAdmin();
         $docenteId = (int) $id;
         $data = $_POST;
         $errors = Docente::validate($data, $docenteId);
@@ -100,6 +103,7 @@ final class DocenteController
 
     public function destroy(string $id): void
     {
+        AuthMiddleware::requireAdmin();
         Docente::delete((int) $id);
         $this->redirect('/docentes', 'Docente eliminado correctamente.');
     }
@@ -127,6 +131,10 @@ final class DocenteController
     {
         $message = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
+
+        if (is_array($message)) {
+            return $message['success'] ?? $message['error'] ?? null;
+        }
 
         return $message;
     }

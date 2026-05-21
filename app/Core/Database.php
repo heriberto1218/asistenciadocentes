@@ -71,6 +71,8 @@ final class Database
         );
 
         self::addColumnIfMissing('clases_dictadas', 'firma', 'VARCHAR(160) NULL AFTER numero_horas');
+
+        self::seedAdmin();
     }
 
     private static function config(): array
@@ -83,6 +85,10 @@ final class Database
         try {
             return self::pdo($config, true);
         } catch (PDOException $exception) {
+            if (str_contains($exception->getMessage(), 'could not find driver')) {
+                throw new RuntimeException('No se pudo cargar el driver PDO MySQL. Si estás usando un PHP distinto al de XAMPP, asegúrate de habilitar extension=pdo_mysql en tu php.ini.');
+            }
+
             if (($config['auto_create_database'] ?? false) === true) {
                 self::ensureDatabaseExists($config);
                 return self::pdo($config, true);
@@ -115,6 +121,9 @@ final class Database
             $database = str_replace('`', '``', $config['database']);
             $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$database}` CHARACTER SET {$config['charset']} COLLATE utf8mb4_unicode_ci");
         } catch (PDOException $exception) {
+            if (str_contains($exception->getMessage(), 'could not find driver')) {
+                throw new RuntimeException('No se pudo cargar el driver PDO MySQL. Si estás usando un PHP distinto al de XAMPP, asegúrate de habilitar extension=pdo_mysql en tu php.ini.');
+            }
             throw new RuntimeException('No se pudo preparar la base de datos MariaDB/MySQL. En hosting compartido crea la base desde el panel y coloca auto_create_database en false.');
         }
     }
@@ -135,6 +144,25 @@ final class Database
 
         if ((int) $stmt->fetchColumn() === 0) {
             self::connection()->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
+        }
+    }
+
+    private static function seedAdmin(): void
+    {
+        $stmt = self::connection()->query('SELECT COUNT(*) FROM users WHERE is_admin = 1');
+
+        if ((int) $stmt->fetchColumn() === 0) {
+            $now  = date('Y-m-d H:i:s');
+
+            $insert = self::connection()->prepare(
+                'INSERT INTO users (email, password, is_admin, created_at, updated_at) VALUES (:email, :password, 1, :created_at, :updated_at)'
+            );
+            $insert->execute([
+                'email'      => 'admin@test.com',
+                'password'   => 'admin123', // Contraseña guardada en texto plano
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
         }
     }
 }

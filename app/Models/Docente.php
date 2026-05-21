@@ -70,18 +70,41 @@ final class Docente
     {
         $errors = [];
 
-        foreach (['nombres' => 'Los nombres son obligatorios.', 'apellidos' => 'Los apellidos son obligatorios.', 'dni' => 'El DNI es obligatorio.'] as $field => $message) {
+        foreach ([
+            'nombres' => 'Los nombres son obligatorios.',
+            'apellidos' => 'Los apellidos son obligatorios.',
+            'dni' => 'El DNI es obligatorio.',
+            'telefono' => 'El telefono es obligatorio.',
+            'correo' => 'El correo es obligatorio.'
+        ] as $field => $message) {
             if (trim((string) ($data[$field] ?? '')) === '') {
                 $errors[$field] = $message;
             }
         }
 
-        if (($data['correo'] ?? '') !== '' && !filter_var((string) $data['correo'], FILTER_VALIDATE_EMAIL)) {
-            $errors['correo'] = 'Ingresa un correo valido.';
+        if (!isset($errors['dni'])) {
+            $dniVal = trim((string) $data['dni']);
+            if (!preg_match('/^[0-9]{8}$/', $dniVal)) {
+                $errors['dni'] = 'El DNI debe tener exactamente 8 digitos numericos.';
+            }
+        }
+
+        if (!isset($errors['telefono'])) {
+            $telVal = trim((string) $data['telefono']);
+            if (!preg_match('/^[0-9]{9}$/', $telVal)) {
+                $errors['telefono'] = 'El telefono debe tener exactamente 9 digitos numericos.';
+            }
+        }
+
+        if (!isset($errors['correo'])) {
+            if (!filter_var((string) $data['correo'], FILTER_VALIDATE_EMAIL)) {
+                $errors['correo'] = 'Ingresa un correo valido.';
+            }
         }
 
         if (!isset($errors['dni']) && self::existsByDni((string) $data['dni'], $ignoreId)) {
             $errors['dni'] = 'Ya existe un docente registrado con este DNI.';
+            $errors['duplicate'] = '¡Alerta! Ya existe un docente registrado con este DNI: ' . trim((string)$data['dni']);
         }
 
         return $errors;

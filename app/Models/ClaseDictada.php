@@ -20,6 +20,20 @@ final class ClaseDictada
             ->fetchAll();
     }
 
+    public static function find(int $id): ?array
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT c.*, CONCAT(d.apellidos, ', ', d.nombres) AS docente
+             FROM clases_dictadas c
+             INNER JOIN docentes d ON d.id = c.docente_id
+             WHERE c.id = :id"
+        );
+        $stmt->execute(['id' => $id]);
+        $clase = $stmt->fetch();
+
+        return $clase ?: null;
+    }
+
     public static function create(array $data): int
     {
         $now = date('Y-m-d H:i:s');
@@ -36,6 +50,36 @@ final class ClaseDictada
         ]);
 
         return (int) Database::connection()->lastInsertId();
+    }
+
+    public static function update(int $id, array $data): void
+    {
+        $payload = self::fields($data);
+        $payload['id'] = $id;
+        $payload['updated_at'] = date('Y-m-d H:i:s');
+
+        $stmt = Database::connection()->prepare(
+            "UPDATE clases_dictadas SET
+                docente_id = :docente_id,
+                asignatura = :asignatura,
+                tema = :tema,
+                fecha = :fecha,
+                hora_inicio = :hora_inicio,
+                hora_termino = :hora_termino,
+                aula = :aula,
+                numero_horas = :numero_horas,
+                firma = :firma,
+                observaciones = :observaciones,
+                updated_at = :updated_at
+             WHERE id = :id"
+        );
+        $stmt->execute($payload);
+    }
+
+    public static function delete(int $id): void
+    {
+        $stmt = Database::connection()->prepare('DELETE FROM clases_dictadas WHERE id = :id');
+        $stmt->execute(['id' => $id]);
     }
 
     public static function totalHoras(): int

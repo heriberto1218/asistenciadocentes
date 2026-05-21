@@ -1,6 +1,9 @@
 <?php
 
 use App\Core\View;
+use App\Http\Middleware\AuthMiddleware;
+
+$isAdmin = AuthMiddleware::isAdmin();
 
 ?>
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
@@ -27,7 +30,9 @@ use App\Core\View;
                     <th>DNI</th>
                     <th>Contacto</th>
                     <th>Especialidad</th>
-                    <th class="text-end">Acciones</th>
+                    <?php if ($isAdmin): ?>
+                        <th class="text-end">Acciones</th>
+                    <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -43,6 +48,7 @@ use App\Core\View;
                             <small class="text-secondary"><?= View::e($docente['correo'] ?? '') ?></small>
                         </td>
                         <td><?= View::e($docente['especialidad'] ?? '') ?></td>
+                        <?php if ($isAdmin): ?>
                         <td>
                             <div class="d-flex justify-content-end gap-2">
                                 <a class="btn btn-sm btn-outline-primary" href="/docentes/<?= View::e((string) $docente['id']) ?>/editar">
@@ -56,6 +62,7 @@ use App\Core\View;
                                 </form>
                             </div>
                         </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

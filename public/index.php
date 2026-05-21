@@ -5,6 +5,11 @@ declare(strict_types=1);
 use App\Core\Database;
 use App\Core\Router;
 
+$sessionPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'sessions';
+if (!is_dir($sessionPath)) {
+    mkdir($sessionPath, 0777, true);
+}
+session_save_path($sessionPath);
 session_start();
 date_default_timezone_set('America/Lima');
 

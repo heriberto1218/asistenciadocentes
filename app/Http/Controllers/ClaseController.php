@@ -100,6 +100,10 @@ final class ClaseController
         $message = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
+        if (is_array($message)) {
+            return $message['success'] ?? $message['error'] ?? null;
+        }
+
         return $message;
     }
 }
