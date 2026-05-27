@@ -10,10 +10,6 @@ use App\Core\View;
                 <span class="section-title">Modulo de clases</span>
                 <h1 class="h3 fw-bold mb-1">Registrar horas dictadas</h1>
                 <p class="text-secondary mb-0">Completa el horario, aula, numero de horas y observaciones de la clase.</p>
-                <div class="mt-2 badge text-bg-info fs-6">
-                    <i class="bi bi-broadcast me-1"></i>
-                    Hora actual: <span id="liveClock">--:--:--</span>
-                </div>
             </div>
             <div class="d-flex gap-2">
                 <a class="btn btn-outline-secondary" href="/docentes/crear">
@@ -26,10 +22,27 @@ use App\Core\View;
         </div>
 
         <?php if (!$docentes): ?>
-            <div class="alert alert-warning shadow-sm">
+            <div class="border border-warning-subtle bg-warning-subtle text-warning-emphasis rounded-3 p-3 shadow-sm">
                 <i class="bi bi-exclamation-triangle me-1"></i>
                 Primero registra un docente para poder guardar horas dictadas.
             </div>
+        <?php endif; ?>
+
+        <?php if (isset($errors['duplicate'])): ?>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '¡Conflicto de Registro!',
+                        html: <?= json_encode($errors['duplicate']) ?>,
+                        confirmButtonColor: 'var(--cpu-navy)',
+                        customClass: {
+                            popup: 'rounded-4 border-0 shadow-lg',
+                            confirmButton: 'btn btn-primary px-4'
+                        }
+                    });
+                });
+            </script>
         <?php endif; ?>
 
         <form class="card page-card" method="post" action="/clases">
@@ -64,7 +77,8 @@ use App\Core\View;
                         <label class="form-label fw-semibold" for="tema">Tema desarrollado</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                            <input class="form-control" id="tema" name="tema" value="<?= View::e($clase['tema'] ?? '') ?>" placeholder="Tema dictado en clase">
+                            <input class="form-control <?= isset($errors['tema']) ? 'is-invalid' : '' ?>" id="tema" name="tema" value="<?= View::e($clase['tema'] ?? '') ?>" placeholder="Tema dictado en clase">
+                            <?php if (isset($errors['tema'])): ?><div class="invalid-feedback"><?= View::e($errors['tema']) ?></div><?php endif; ?>
                         </div>
                     </div>
 
@@ -82,7 +96,6 @@ use App\Core\View;
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-clock"></i></span>
                             <input type="time" class="form-control <?= isset($errors['hora_inicio']) ? 'is-invalid' : '' ?>" id="hora_inicio" name="hora_inicio" value="<?= View::e($clase['hora_inicio'] ?? '') ?>">
-                            <button class="btn btn-outline-primary js-now" type="button" data-target="hora_inicio">Ahora</button>
                             <?php if (isset($errors['hora_inicio'])): ?><div class="invalid-feedback"><?= View::e($errors['hora_inicio']) ?></div><?php endif; ?>
                         </div>
                     </div>
@@ -92,7 +105,6 @@ use App\Core\View;
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-clock-history"></i></span>
                             <input type="time" class="form-control <?= isset($errors['hora_termino']) ? 'is-invalid' : '' ?>" id="hora_termino" name="hora_termino" value="<?= View::e($clase['hora_termino'] ?? '') ?>">
-                            <button class="btn btn-outline-primary js-now" type="button" data-target="hora_termino">Ahora</button>
                             <?php if (isset($errors['hora_termino'])): ?><div class="invalid-feedback"><?= View::e($errors['hora_termino']) ?></div><?php endif; ?>
                         </div>
                     </div>
@@ -119,6 +131,18 @@ use App\Core\View;
                         <label class="form-label fw-semibold" for="observaciones">Observaciones</label>
                         <textarea class="form-control" id="observaciones" name="observaciones" rows="4" placeholder="Escribe observaciones si corresponde"><?= View::e($clase['observaciones'] ?? '') ?></textarea>
                     </div>
+
+                    <div class="col-12">
+                        <div class="border rounded-3 p-3 bg-light d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                            <div>
+                                <div class="fw-semibold">Justificacion de permiso</div>
+                                <small class="text-secondary">Si necesitas justificar una ausencia o permiso, usa el formulario independiente.</small>
+                            </div>
+                            <a class="btn btn-outline-primary" href="/justificaciones/crear">
+                                <i class="bi bi-file-earmark-plus me-1"></i> Ir a justificacion
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -137,30 +161,15 @@ use App\Core\View;
 </div>
 
 <script>
-    const liveClock = document.getElementById('liveClock');
+    const docenteSelect = document.getElementById('docente_id');
+    const asignaturaInput = document.getElementById('asignatura');
+    const aulaInput = document.getElementById('aula');
     const horaInicio = document.getElementById('hora_inicio');
     const horaTermino = document.getElementById('hora_termino');
     const numeroHoras = document.getElementById('numero_horas');
 
-    function pad(value) {
-        return String(value).padStart(2, '0');
-    }
-
-    function currentTimeValue(includeSeconds = false) {
-        const now = new Date();
-        const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-        return includeSeconds ? `${time}:${pad(now.getSeconds())}` : time;
-    }
-
-    function updateClock() {
-        liveClock.textContent = currentTimeValue(true);
-    }
-
     function minutesFromTime(value) {
-        if (!value) {
-            return null;
-        }
-
+        if (!value) return null;
         const [hours, minutes] = value.split(':').map(Number);
         return (hours * 60) + minutes;
     }
@@ -168,25 +177,31 @@ use App\Core\View;
     function calculateHours() {
         const start = minutesFromTime(horaInicio.value);
         const end = minutesFromTime(horaTermino.value);
-
-        if (start === null || end === null || end <= start) {
-            return;
-        }
-
-        const minutes = end - start;
-        numeroHoras.value = Math.max(1, Math.ceil(minutes / 50));
+        if (start === null || end === null || end <= start) return;
+        numeroHoras.value = Math.max(1, Math.ceil((end - start) / 50));
     }
-
-    document.querySelectorAll('.js-now').forEach((button) => {
-        button.addEventListener('click', () => {
-            const target = document.getElementById(button.dataset.target);
-            target.value = currentTimeValue();
-            target.dispatchEvent(new Event('change'));
-        });
-    });
 
     horaInicio.addEventListener('change', calculateHours);
     horaTermino.addEventListener('change', calculateHours);
-    updateClock();
-    setInterval(updateClock, 1000);
+
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            const errors = [];
+            if (!docenteSelect.value) errors.push("Debe seleccionar un docente.");
+            if (!asignaturaInput.value.trim()) errors.push("La asignatura es obligatoria.");
+            if (!document.getElementById('fecha').value) errors.push("La fecha es obligatoria.");
+            if (!horaInicio.value) errors.push("La hora de inicio es obligatoria.");
+            if (!horaTermino.value) errors.push("La hora de término es obligatoria.");
+            else if (horaInicio.value && horaInicio.value >= horaTermino.value) errors.push("La hora de término debe ser posterior a la hora de inicio.");
+            if (!aulaInput.value.trim()) errors.push("El aula es obligatoria.");
+            if (!numeroHoras.value) errors.push("El número de horas es obligatorio.");
+            else { const hrs = parseInt(numeroHoras.value, 10); if (hrs < 1 || hrs > 12) errors.push("El número de horas debe estar entre 1 y 12."); }
+
+            if (errors.length > 0) {
+                e.preventDefault();
+                Swal.fire({ icon: 'error', title: 'Errores de validación', html: `<div class="text-start">${errors.map(e => "• " + e).join("<br>")}</div>`, confirmButtonColor: '#dc3545', customClass: { popup: 'rounded-4 border-0 shadow-lg', confirmButton: 'btn btn-danger px-4 py-2' } });
+            }
+        });
+    }
 </script>

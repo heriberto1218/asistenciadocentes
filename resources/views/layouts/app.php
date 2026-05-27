@@ -2,11 +2,24 @@
 
 use App\Core\View;
 use App\Http\Middleware\AuthMiddleware;
+use App\Models\Notificacion;
 
 $active = $active ?? '';
 $isAuthenticated = AuthMiddleware::isAuthenticated();
 $isAdmin = AuthMiddleware::isAdmin();
 $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
+
+// Cargar notificaciones para admin
+$_notifCount = 0;
+$_notifItems = [];
+if ($isAdmin && $isAdminPage) {
+    try {
+        $_notifCount = $totalNotificaciones ?? Notificacion::contarNoLeidas();
+        $_notifItems = Notificacion::noLeidas();
+    } catch (\Throwable $e) {
+        // tabla aún no existe
+    }
+}
 
 ?>
 <!doctype html>
@@ -17,6 +30,7 @@ $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
     <title><?= View::e($title ?? 'Control de asistencia') ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         :root {
             --cpu-navy: #211b78;
@@ -72,6 +86,18 @@ $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
         .admin-login-link { opacity: .6; font-size: .88rem; transition: opacity .2s; }
         .admin-login-link:hover { opacity: 1; }
         @media (max-width: 991px) { .main-menu .nav-link { padding: .75rem 0; } }
+
+        /* Notification bell */
+        .notif-bell { position: relative; cursor: pointer; font-size: 1.25rem; color: #6b7280; transition: color .2s; }
+        .notif-bell:hover { color: var(--cpu-blue); }
+        .notif-badge { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: #fff; font-size: .65rem; font-weight: 700; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0 4px; animation: notifPulse 2s ease-in-out infinite; }
+        @keyframes notifPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+        .notif-dropdown { width: 380px; max-height: 420px; overflow-y: auto; border: 0; box-shadow: 0 20px 50px rgba(0,0,0,.15); border-radius: 12px; padding: 0; }
+        .notif-dropdown .notif-header { padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb; border-radius: 12px 12px 0 0; }
+        .notif-dropdown .notif-item { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; transition: background .15s; cursor: pointer; }
+        .notif-dropdown .notif-item:hover { background: #f0f7ff; }
+        .notif-dropdown .notif-item:last-child { border-bottom: 0; }
+        .notif-dropdown .notif-empty { padding: 30px 16px; text-align: center; color: #9ca3af; }
     </style>
 </head>
 <body>
@@ -98,6 +124,9 @@ $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
                 <div class="px-3 mb-2 mt-4 text-uppercase fw-bold" style="font-size:0.65rem;color:rgba(255,255,255,0.4);letter-spacing:1px;">Gestión</div>
                 <a class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/admin/horas-dictadas') === 0 ? 'active' : '' ?>" href="/admin/horas-dictadas">
                     <i class="bi bi-pencil-square"></i> Administrar Horas
+                </a>
+                <a class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/justificaciones') === 0 && strpos($_SERVER['REQUEST_URI'], '/justificaciones/crear') === false ? 'active' : '' ?>" href="/justificaciones">
+                    <i class="bi bi-file-earmark-text"></i> Justificaciones
                 </a>
                 <a class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/admin/docentes') === 0 || $_SERVER['REQUEST_URI'] === '/docentes' ? 'active' : '' ?>" href="/docentes">
                     <i class="bi bi-people"></i> Gestionar Docentes
@@ -129,6 +158,65 @@ $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
             <header class="admin-topbar">
                 <div class="d-flex align-items-center gap-3">
                     <span class="text-muted" style="font-size:0.9rem;"><i class="bi bi-calendar3 me-1"></i> <?= date('d M Y') ?></span>
+
+                    <!-- Notification Bell -->
+                    <div class="dropdown border-start ps-3">
+                        <a class="notif-bell text-decoration-none" href="#" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="notifBellBtn">
+                            <i class="bi bi-bell-fill"></i>
+                            <?php if ($_notifCount > 0): ?>
+                                <span class="notif-badge" id="notifBadge"><?= $_notifCount > 99 ? '99+' : $_notifCount ?></span>
+                            <?php endif; ?>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end notif-dropdown" aria-labelledby="notifBellBtn">
+                            <div class="notif-header">
+                                <span class="fw-bold" style="font-size:.95rem;"><i class="bi bi-bell me-1"></i> Notificaciones</span>
+                                <?php if ($_notifCount > 0): ?>
+                                    <form method="POST" action="/admin/notificaciones/leer-todas" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-link text-decoration-none p-0" style="font-size:.8rem;">Marcar todas leidas</button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                            <?php if (empty($_notifItems)): ?>
+                                <div class="notif-empty">
+                                    <i class="bi bi-bell-slash" style="font-size:2rem;display:block;margin-bottom:8px;color:#d1d5db;"></i>
+                                    No hay notificaciones nuevas
+                                </div>
+                            <?php else: ?>
+                                <?php foreach ($_notifItems as $notif): ?>
+                                    <?php
+                                        $urlArchivo = '';
+                                        if ($notif['clase_id']) {
+                                            $urlArchivo = '/admin/justificaciones/' . (int) $notif['clase_id'] . '/archivo';
+                                        } elseif ($notif['justificacion_id']) {
+                                            $urlArchivo = '/justificaciones/' . (int) $notif['justificacion_id'] . '/archivo';
+                                        }
+                                    ?>
+                                    <div class="notif-item" data-notif-id="<?= (int) $notif['id'] ?>"
+                                         data-dni="<?= View::e($notif['justificacion_dni'] ?? '') ?>"
+                                         data-nombres="<?= View::e($notif['justificacion_nombres'] ?? '') ?>"
+                                         data-apellidos="<?= View::e($notif['justificacion_apellidos'] ?? '') ?>"
+                                         data-telefono="<?= View::e($notif['justificacion_telefono'] ?? '') ?>"
+                                         data-motivo="<?= View::e($notif['justificacion_motivo'] ?? '') ?>"
+                                         data-clase="<?= View::e($notif['justificacion_clase'] ?? '') ?>"
+                                         data-aula="<?= View::e($notif['justificacion_aula'] ?? '') ?>"
+                                         data-archivo="<?= View::e($notif['justificacion_archivo_nombre'] ?? '') ?>"
+                                         data-url="<?= $urlArchivo ?>">
+                                        <div class="d-flex align-items-start gap-2">
+                                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mt-1" style="width:32px;height:32px;background:rgba(239,68,68,.1);">
+                                                <i class="bi bi-file-earmark-text" style="color:#ef4444;font-size:.9rem;"></i>
+                                            </div>
+                                            <div style="min-width:0;">
+                                                <div class="fw-semibold" style="font-size:.85rem;"><?= View::e($notif['titulo']) ?></div>
+                                                <div class="text-secondary" style="font-size:.8rem;line-height:1.3;"><?= View::e($notif['mensaje']) ?></div>
+                                                <div class="text-muted mt-1" style="font-size:.7rem;"><i class="bi bi-clock me-1"></i><?= date('d/m/Y H:i', strtotime($notif['created_at'])) ?></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
                     <div class="d-flex align-items-center gap-2 border-start ps-3">
                         <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;background:rgba(4,95,214,.1);color:var(--cpu-blue);">
                             <?= strtoupper(substr($_SESSION['user']['email'] ?? 'A', 0, 1)) ?>
@@ -159,6 +247,9 @@ $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
                         </a>
                         <a class="nav-link <?= $active === 'clases' ? 'active fw-bold' : '' ?>" href="/clases/crear">
                             <i class="bi bi-clock-history me-1"></i> Registrar clase
+                        </a>
+                        <a class="nav-link <?= $active === 'justificaciones' ? 'active fw-bold' : '' ?>" href="/justificaciones/crear">
+                            <i class="bi bi-file-earmark-text me-1"></i> Justificacion
                         </a>
                         <a class="nav-link <?= $active === 'registros' ? 'active fw-bold' : '' ?>" href="/clases">
                             <i class="bi bi-table me-1"></i> Registros
@@ -215,41 +306,175 @@ $isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
     </main>
 <?php endif; ?>
 
-<!-- TOAST NOTIFICATIONS -->
-<div class="toast-container position-fixed top-0 end-0 p-4" style="margin-top: 10px;">
-    <?php if (isset($_SESSION['flash']['success'])): ?>
-        <div class="toast align-items-center text-bg-success border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body fs-6 d-flex align-items-center">
-                    <i class="bi bi-check-circle-fill me-2 fs-5"></i> 
-                    <?= View::e($_SESSION['flash']['success']); ?>
-                </div>
-                <button type="button" class="btn-close btn-close-white me-3 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-        </div>
-        <?php unset($_SESSION['flash']['success']); ?>
-    <?php endif; ?>
-    <?php if (isset($_SESSION['flash']['error'])): ?>
-        <div class="toast align-items-center text-bg-danger border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body fs-6 d-flex align-items-center">
-                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i> 
-                    <?= View::e($_SESSION['flash']['error']); ?>
-                </div>
-                <button type="button" class="btn-close btn-close-white me-3 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-        </div>
-        <?php unset($_SESSION['flash']['error']); ?>
-    <?php endif; ?>
-</div>
+<!-- SWEETALERT2 NOTIFICATIONS -->
+<!-- SWEETALERT2 NOTIFICATIONS -->
+<?php
+$flashSuccess = $_SESSION['flash']['success'] ?? null;
+$flashError = $_SESSION['flash']['error'] ?? null;
+$flashWarning = $_SESSION['flash']['warning'] ?? null;
+$flashInfo = $_SESSION['flash']['info'] ?? null;
+unset($_SESSION['flash']);
+?>
+
+<?php if ($flashSuccess): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Swal.fire({
+                icon: 'success',
+                title: '¡Operación Exitosa!',
+                text: <?= json_encode($flashSuccess); ?>,
+                confirmButtonColor: 'var(--cpu-navy)',
+                iconColor: 'var(--cpu-blue)',
+                timer: 4000,
+                timerProgressBar: true,
+                customClass: {
+                    popup: 'rounded-4 border-0 shadow-lg',
+                    confirmButton: 'btn btn-primary px-4 py-2 fw-semibold'
+                }
+            });
+        });
+    </script>
+<?php endif; ?>
+
+<?php if ($flashError): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Swal.fire({
+                icon: 'error',
+                title: '¡Ha ocurrido un error!',
+                text: <?= json_encode($flashError); ?>,
+                confirmButtonColor: '#dc3545',
+                timer: 5000,
+                timerProgressBar: true,
+                customClass: {
+                    popup: 'rounded-4 border-0 shadow-lg',
+                    confirmButton: 'btn btn-danger px-4 py-2 fw-semibold'
+                }
+            });
+        });
+    </script>
+<?php endif; ?>
+
+<?php if ($flashWarning): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atencion requerida',
+                text: <?= json_encode($flashWarning); ?>,
+                confirmButtonColor: '#dc3545',
+                iconColor: '#dc3545',
+                timer: 5000,
+                timerProgressBar: true,
+                customClass: {
+                    popup: 'rounded-4 border-0 shadow-lg',
+                    confirmButton: 'btn btn-danger px-4 py-2 fw-semibold'
+                }
+            });
+        });
+    </script>
+<?php endif; ?>
+
+<?php if ($flashInfo): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Swal.fire({
+                icon: 'info',
+                title: 'Informacion',
+                text: <?= json_encode($flashInfo); ?>,
+                confirmButtonColor: 'var(--cpu-navy)',
+                iconColor: 'var(--cpu-blue)',
+                timer: 4500,
+                timerProgressBar: true,
+                customClass: {
+                    popup: 'rounded-4 border-0 shadow-lg',
+                    confirmButton: 'btn btn-primary px-4 py-2 fw-semibold'
+                }
+            });
+        });
+    </script>
+<?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const toastElList = document.querySelectorAll('.toast');
-        const toastList = [...toastElList].map(toastEl => new bootstrap.Toast(toastEl, { delay: 4000 }));
-        toastList.forEach(toast => toast.show());
+document.addEventListener('DOMContentLoaded', function() {
+    function escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, function(ch) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch];
+        });
+    }
+
+    // Click en notificacion -> mostrar detalle de justificacion
+    document.querySelectorAll('.notif-item').forEach(function(item) {
+        item.addEventListener('click', function() {
+            var notifId = this.dataset.notifId;
+            var dni = this.dataset.dni;
+            var nombres = this.dataset.nombres;
+            var apellidos = this.dataset.apellidos;
+            var telefono = this.dataset.telefono;
+            var motivo = this.dataset.motivo;
+            var clase = this.dataset.clase;
+            var aula = this.dataset.aula;
+            var archivo = this.dataset.archivo;
+            var url = this.dataset.url;
+
+            if (!dni && !nombres && !apellidos) {
+                // No es una justificacion, solo marcar como leida
+                marcarLeida(notifId);
+                return;
+            }
+
+            var fileHtml = archivo
+                ? '<a class="btn btn-primary mt-3" href="' + url + '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i> Ver / descargar archivo</a>'
+                : '<span class="badge text-bg-secondary mt-3">Sin archivo adjunto</span>';
+
+            Swal.fire({
+                title: 'Justificacion de permiso',
+                html: '<div class="text-start">'
+                    + '<div class="row g-2">'
+                    + '<div class="col-sm-4"><strong>DNI:</strong><br>' + escapeHtml(dni) + '</div>'
+                    + '<div class="col-sm-8"><strong>Nombres y apellidos:</strong><br>' + escapeHtml(nombres) + ' ' + escapeHtml(apellidos) + '</div>'
+                    + '<div class="col-sm-4"><strong>Telefono:</strong><br>' + escapeHtml(telefono) + '</div>'
+                    + '<div class="col-sm-5"><strong>Clase a dictar:</strong><br>' + escapeHtml(clase) + '</div>'
+                    + '<div class="col-sm-3"><strong>Aula:</strong><br>' + escapeHtml(aula) + '</div>'
+                    + '<div class="col-12"><strong>Motivo de permiso:</strong><br>' + escapeHtml(motivo) + '</div>'
+                    + '<div class="col-12"><strong>Archivo:</strong><br>' + escapeHtml(archivo || 'Sin archivo') + '</div>'
+                    + '</div>'
+                    + fileHtml
+                    + '</div>',
+                width: 760,
+                confirmButtonColor: 'var(--cpu-navy)',
+                confirmButtonText: 'Cerrar',
+                customClass: {
+                    popup: 'rounded-4 border-0 shadow-lg',
+                    confirmButton: 'btn btn-primary px-4'
+                }
+            }).then(function() {
+                marcarLeida(notifId);
+            });
+        });
     });
+
+    function marcarLeida(id) {
+        fetch('/admin/notificaciones/' + id + '/leer', {
+            method: 'POST',
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.ok) {
+                var badge = document.getElementById('notifBadge');
+                if (badge) {
+                    var count = parseInt(badge.textContent);
+                    if (count > 1) {
+                        badge.textContent = count - 1;
+                    } else {
+                        badge.remove();
+                        location.reload();
+                    }
+                }
+            }
+        });
+    }
+});
 </script>
 </body>
 </html>

@@ -32,6 +32,10 @@ $nombreMes = static function (string $periodo) use ($meses): string {
     return $meses[$month] ?? $periodo;
 };
 
+$subtitulo = isset($exportPeriod) && $exportPeriod
+    ? 'REGISTRO DE CLASES DICTADAS - ' . $nombreMes($exportPeriod) . ' ' . substr($exportPeriod, 0, 4)
+    : 'REGISTRO DE CLASES DICTADAS';
+
 $currentMonth = null;
 
 ?>
@@ -101,7 +105,7 @@ $currentMonth = null;
             <td class="title" colspan="8">CENTRO PREUNIVERSITARIO</td>
         </tr>
         <tr>
-            <td class="subtitle" colspan="8">REGISTRO DE CLASES DICTADAS</td>
+            <td class="subtitle" colspan="8"><?= View::e($subtitulo) ?></td>
         </tr>
         <tr>
             <th>Dia</th>

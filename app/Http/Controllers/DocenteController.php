@@ -16,7 +16,6 @@ final class DocenteController
             'title' => 'Docentes',
             'active' => 'docentes',
             'docentes' => Docente::all(),
-            'flash' => $this->flash(),
         ]);
     }
 
@@ -122,20 +121,9 @@ final class DocenteController
 
     private function redirect(string $path, string $message): void
     {
-        $_SESSION['flash'] = $message;
+        $_SESSION['flash'] = ['success' => $message];
         header('Location: ' . $path);
         exit;
     }
 
-    private function flash(): ?string
-    {
-        $message = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-
-        if (is_array($message)) {
-            return $message['success'] ?? $message['error'] ?? null;
-        }
-
-        return $message;
-    }
 }

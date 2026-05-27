@@ -19,7 +19,7 @@ final class ClaseController
             'clases' => ClaseDictada::all(),
             'totalHoras' => ClaseDictada::totalHoras(),
             'totalesPorMes' => ClaseDictada::totalHorasPorMes(),
-            'flash' => $this->flash(),
+            'mesesRegistrados' => ClaseDictada::mesesRegistrados(),
         ]);
     }
 
@@ -38,9 +38,13 @@ final class ClaseController
     {
         AuthMiddleware::requireAdmin();
 
-        $clases = ClaseDictada::all();
+        $period = $this->validPeriod((string) ($_GET['mes'] ?? ''));
+        $clases = $period ? ClaseDictada::allByMonth($period) : ClaseDictada::all();
         $totalesPorMes = ClaseDictada::totalHorasPorMes();
-        $filename = 'registro-clases-' . date('Y-m-d') . '.xls';
+        $exportPeriod = $period;
+        $filename = $period
+            ? 'registro-clases-' . $period . '.xls'
+            : 'registro-clases-' . date('Y-m-d') . '.xls';
 
         header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -68,7 +72,8 @@ final class ClaseController
             ]);
         }
 
-        ClaseDictada::create($data);
+        $claseId = ClaseDictada::create($data);
+
         $this->redirect('/clases', 'Clase registrada correctamente.');
     }
 
@@ -90,20 +95,14 @@ final class ClaseController
 
     private function redirect(string $path, string $message): void
     {
-        $_SESSION['flash'] = $message;
+        $_SESSION['flash'] = ['success' => $message];
         header('Location: ' . $path);
         exit;
     }
 
-    private function flash(): ?string
+    private function validPeriod(string $period): ?string
     {
-        $message = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-
-        if (is_array($message)) {
-            return $message['success'] ?? $message['error'] ?? null;
-        }
-
-        return $message;
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) === 1 ? $period : null;
     }
+
 }

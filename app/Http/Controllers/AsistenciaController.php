@@ -17,7 +17,6 @@ final class AsistenciaController
             'asistencias' => Asistencia::all($search ?: null),
             'totalHoras' => Asistencia::totalHoras($search ?: null),
             'search' => $search,
-            'flash' => $this->flash(),
         ]);
     }
 
@@ -133,16 +132,8 @@ final class AsistenciaController
 
     private function redirect(string $path, string $message): void
     {
-        $_SESSION['flash'] = $message;
+        $_SESSION['flash'] = ['success' => $message];
         header('Location: ' . $path);
         exit;
-    }
-
-    private function flash(): ?string
-    {
-        $message = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-
-        return $message;
     }
 }

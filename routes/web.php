@@ -4,6 +4,7 @@ use App\Http\Controllers\ClaseController;
 use App\Http\Controllers\DocenteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\JustificacionController;
 
 $router->get('/', [ClaseController::class, 'create']);
 
@@ -26,6 +27,13 @@ $router->get('/clases/exportar-excel', [ClaseController::class, 'exportExcel']);
 $router->get('/clases/crear', [ClaseController::class, 'create']);
 $router->post('/clases', [ClaseController::class, 'store']);
 
+// Justificaciones routes (standalone, no requiere clase)
+$router->get('/justificaciones', [JustificacionController::class, 'index']);
+$router->get('/justificaciones/crear', [JustificacionController::class, 'create']);
+$router->post('/justificaciones', [JustificacionController::class, 'store']);
+$router->get('/justificaciones/exportar-excel', [JustificacionController::class, 'exportExcel']);
+$router->get('/justificaciones/{id}/archivo', [JustificacionController::class, 'downloadArchivo']);
+
 // Admin routes
 $router->get('/admin/dashboard', [AdminController::class, 'dashboard']);
 $router->get('/admin/horas-dictadas', [AdminController::class, 'manageHours']);
@@ -33,7 +41,12 @@ $router->post('/admin/horas-dictadas', [AdminController::class, 'storeHours']);
 $router->get('/admin/horas-dictadas/{id}/editar', [AdminController::class, 'editHours']);
 $router->put('/admin/horas-dictadas/{id}', [AdminController::class, 'updateHours']);
 $router->delete('/admin/horas-dictadas/{id}', [AdminController::class, 'destroyHours']);
+$router->get('/admin/justificaciones/{id}/archivo', [AdminController::class, 'downloadJustification']);
 $router->get('/admin/reportes/horas-docentes', [AdminController::class, 'teacherHoursReport']);
 $router->get('/admin/reportes/horas-docentes/excel', [AdminController::class, 'exportTeacherHoursExcel']);
 $router->get('/admin/docentes/{id}', [AdminController::class, 'teacherDetail']);
 $router->get('/admin/docentes/{id}/excel', [AdminController::class, 'exportTeacherDetailExcel']);
+
+// Notifications routes
+$router->post('/admin/notificaciones/leer-todas', [AdminController::class, 'markAllNotificationsRead']);
+$router->post('/admin/notificaciones/{id}/leer', [AdminController::class, 'markNotificationRead']);

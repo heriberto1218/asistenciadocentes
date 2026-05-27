@@ -14,13 +14,7 @@ $title = 'Iniciar Sesión - Administrador';
                         <i class="bi bi-lock"></i> Admin Login
                     </h1>
 
-                    <?php if (isset($_SESSION['flash']['error'])): ?>
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <?= View::e($_SESSION['flash']['error']); ?>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                        <?php unset($_SESSION['flash']['error']); ?>
-                    <?php endif; ?>
+
 
                     <form method="POST" action="/authenticate">
                         <div class="mb-3">

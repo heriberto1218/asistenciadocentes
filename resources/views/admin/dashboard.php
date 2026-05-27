@@ -188,7 +188,7 @@ $dias = [1 => 'Lun', 2 => 'Mar', 3 => 'Mie', 4 => 'Jue', 5 => 'Vie', 6 => 'Sab',
         </div>
 
         <!-- Últimas Clases -->
-        <div class="card page-card">
+        <div class="card page-card mb-4">
             <div class="card-header bg-white border-bottom-0 pt-4 px-4">
                 <h5 class="fw-bold mb-0">
                     <i class="bi bi-clock-history me-2" style="color:var(--cpu-blue)"></i>Últimas Clases
@@ -216,6 +216,46 @@ $dias = [1 => 'Lun', 2 => 'Mar', 3 => 'Mie', 4 => 'Jue', 5 => 'Vie', 6 => 'Sab',
                             </div>
                         <?php endforeach; ?>
                     </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Últimas Justificaciones -->
+        <div class="card page-card">
+            <div class="card-header bg-white border-bottom-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-file-earmark-text me-2" style="color:#ef4444;"></i>Justificaciones Pendientes
+                    <?php if ($totalNotificaciones > 0): ?>
+                        <span class="badge bg-danger ms-2"><?= $totalNotificaciones ?></span>
+                    <?php endif; ?>
+                </h5>
+            </div>
+            <div class="card-body px-4 pb-4">
+                <?php if (empty($notificaciones)): ?>
+                    <p class="text-secondary text-center py-3">
+                        <i class="bi bi-check-circle me-1"></i> No hay justificaciones pendientes.
+                    </p>
+                <?php else: ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach (array_slice($notificaciones, 0, 5) as $notif): ?>
+                            <div class="list-group-item px-0 border-start-0 border-end-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <div class="fw-semibold" style="font-size:.85rem;"><?= View::e($notif['docente'] ?? 'Docente') ?></div>
+                                        <small class="text-secondary"><?= View::e($notif['mensaje'] ?? '') ?></small>
+                                        <div class="text-muted mt-1" style="font-size:.7rem;"><?= date('d/m/Y H:i', strtotime($notif['created_at'])) ?></div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if (count($notificaciones) > 5): ?>
+                        <div class="text-center mt-3">
+                            <a href="/admin/horas-dictadas" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i> Ver todas en Administrar Horas
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

@@ -11,9 +11,7 @@ use App\Core\View;
     <a class="button" href="/asistencias/crear">Nuevo registro</a>
 </div>
 
-<?php if ($flash): ?>
-    <div class="alert"><?= View::e($flash) ?></div>
-<?php endif; ?>
+
 
 <section class="panel">
     <div class="toolbar">
@@ -59,9 +57,9 @@ use App\Core\View;
                             <div class="actions">
                                 <a class="button secondary" href="/asistencias/<?= View::e((string) $asistencia['id']) ?>">Ver</a>
                                 <a class="button warning" href="/asistencias/<?= View::e((string) $asistencia['id']) ?>/editar">Editar</a>
-                                <form method="post" action="/asistencias/<?= View::e((string) $asistencia['id']) ?>" onsubmit="return confirm('¿Eliminar este registro?');">
+                                <form method="post" action="/asistencias/<?= View::e((string) $asistencia['id']) ?>" class="confirm-delete-asistencia-form" data-info="<?= View::e($asistencia['docente'] . ' - ' . $asistencia['asignatura']) ?>">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button class="danger" type="submit">Eliminar</button>
+                                    <button class="danger btn-delete-asistencia" type="button">Eliminar</button>
                                 </form>
                             </div>
                         </td>
@@ -71,3 +69,30 @@ use App\Core\View;
         </table>
     </div>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.confirm-delete-asistencia-form').forEach(form => {
+        const btn = form.querySelector('.btn-delete-asistencia');
+        if (btn) {
+            btn.addEventListener('click', () => {
+                const info = form.dataset.info;
+                Swal.fire({
+                    title: '¿Eliminar registro?',
+                    text: `¿Estás seguro de que deseas eliminar el registro de asistencia de "${info}"? Esta acción no se puede deshacer.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        }
+    });
+});
+</script>

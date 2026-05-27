@@ -71,6 +71,70 @@ final class Database
         );
 
         self::addColumnIfMissing('clases_dictadas', 'firma', 'VARCHAR(160) NULL AFTER numero_horas');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_dni', 'VARCHAR(15) NULL AFTER observaciones');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_nombres', 'VARCHAR(120) NULL AFTER justificacion_dni');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_apellidos', 'VARCHAR(120) NULL AFTER justificacion_nombres');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_telefono', 'VARCHAR(30) NULL AFTER justificacion_apellidos');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_motivo', 'TEXT NULL AFTER justificacion_telefono');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_clase', 'VARCHAR(180) NULL AFTER justificacion_motivo');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_aula', 'VARCHAR(40) NULL AFTER justificacion_clase');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_archivo_path', 'VARCHAR(255) NULL AFTER justificacion_aula');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_archivo_nombre', 'VARCHAR(180) NULL AFTER justificacion_archivo_path');
+        self::addColumnIfMissing('clases_dictadas', 'justificacion_archivo_tipo', 'VARCHAR(120) NULL AFTER justificacion_archivo_nombre');
+
+
+        // Migrar columna antigua si existe: justificacion_nombres_apellidos -> justificacion_nombres + justificacion_apellidos
+        self::migrateOldNombresApellidos();
+
+        // Tabla de justificaciones independientes
+        self::connection()->exec(
+            "CREATE TABLE IF NOT EXISTS justificaciones (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                docente_id INT UNSIGNED NULL,
+                dni VARCHAR(15) NOT NULL,
+                nombres VARCHAR(120) NOT NULL,
+                apellidos VARCHAR(120) NOT NULL,
+                telefono VARCHAR(30) NOT NULL,
+                tipo VARCHAR(20) NOT NULL DEFAULT 'permiso',
+                motivo TEXT NOT NULL,
+                clase_a_dictar VARCHAR(180) NOT NULL,
+                aula VARCHAR(40) NOT NULL,
+                fecha_justificacion DATE NOT NULL,
+                archivo_path VARCHAR(255) NULL,
+                archivo_nombre VARCHAR(180) NULL,
+                archivo_tipo VARCHAR(120) NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                INDEX justificaciones_fecha_index (fecha_justificacion),
+                CONSTRAINT justificaciones_docente_fk FOREIGN KEY (docente_id)
+                    REFERENCES docentes(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        // Tabla de notificaciones
+        self::connection()->exec(
+            "CREATE TABLE IF NOT EXISTS notificaciones (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                tipo VARCHAR(50) NOT NULL DEFAULT 'justificacion',
+                titulo VARCHAR(255) NOT NULL,
+                mensaje TEXT NOT NULL,
+                clase_id INT UNSIGNED NULL,
+                justificacion_id INT UNSIGNED NULL,
+                leida BOOLEAN DEFAULT FALSE,
+                created_at DATETIME NOT NULL,
+                INDEX notificaciones_leida_index (leida),
+                INDEX notificaciones_created_at_index (created_at),
+                CONSTRAINT notificaciones_clase_fk FOREIGN KEY (clase_id)
+                    REFERENCES clases_dictadas(id)
+                    ON DELETE SET NULL,
+                CONSTRAINT notificaciones_justificacion_fk FOREIGN KEY (justificacion_id)
+                    REFERENCES justificaciones(id)
+                    ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        // Agregar columna justificacion_id si la tabla ya existia sin ella
+        self::addColumnIfMissing('notificaciones', 'justificacion_id', 'INT UNSIGNED NULL AFTER clase_id');
 
         self::seedAdmin();
     }
@@ -149,11 +213,12 @@ final class Database
 
     private static function seedAdmin(): void
     {
-        $stmt = self::connection()->query('SELECT COUNT(*) FROM users WHERE is_admin = 1');
+        $stmt = self::connection()->prepare('SELECT COUNT(*) FROM users WHERE email = :email');
+        $stmt->execute(['email' => 'admin@test.com']);
+
+        $now = date('Y-m-d H:i:s');
 
         if ((int) $stmt->fetchColumn() === 0) {
-            $now  = date('Y-m-d H:i:s');
-
             $insert = self::connection()->prepare(
                 'INSERT INTO users (email, password, is_admin, created_at, updated_at) VALUES (:email, :password, 1, :created_at, :updated_at)'
             );
@@ -163,6 +228,41 @@ final class Database
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            return;
+        }
+
+        $update = self::connection()->prepare(
+            'UPDATE users SET password = :password, is_admin = 1, updated_at = :updated_at WHERE email = :email'
+        );
+        $update->execute([
+            'email' => 'admin@test.com',
+            'password' => 'admin123',
+            'updated_at' => $now,
+        ]);
+    }
+
+    private static function migrateOldNombresApellidos(): void
+    {
+        $stmt = self::connection()->prepare(
+            "SELECT COUNT(*)
+             FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = 'clases_dictadas'
+                AND COLUMN_NAME = 'justificacion_nombres_apellidos'"
+        );
+        $stmt->execute();
+
+        if ((int) $stmt->fetchColumn() > 0) {
+            // Copy data from old column to new columns
+            self::connection()->exec(
+                "UPDATE clases_dictadas
+                 SET justificacion_nombres = justificacion_nombres_apellidos
+                 WHERE justificacion_nombres IS NULL
+                   AND justificacion_nombres_apellidos IS NOT NULL"
+            );
+            // Drop old column
+            self::connection()->exec('ALTER TABLE clases_dictadas DROP COLUMN justificacion_nombres_apellidos');
         }
     }
 }

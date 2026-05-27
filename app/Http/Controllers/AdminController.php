@@ -7,6 +7,7 @@ use App\Core\View;
 use App\Http\Middleware\AuthMiddleware;
 use App\Models\ClaseDictada;
 use App\Models\Docente;
+use App\Models\Notificacion;
 
 class AdminController
 {
@@ -55,6 +56,9 @@ class AdminController
              LIMIT 5"
         )->fetchAll(\PDO::FETCH_ASSOC);
 
+        $notificaciones = Notificacion::noLeidas();
+        $totalNotificaciones = count($notificaciones);
+
         return View::render('admin/dashboard', [
             'title'          => 'Panel de Administración',
             'totalDocentes'  => $totalDocentes,
@@ -64,6 +68,8 @@ class AdminController
             'mesActual'      => $mesActual,
             'topDocentes'    => $topDocentes,
             'ultimasClases'  => $ultimasClases,
+            'notificaciones' => $notificaciones,
+            'totalNotificaciones' => $totalNotificaciones,
         ]);
     }
 
@@ -158,7 +164,7 @@ class AdminController
     {
         $claseId = (int) $id;
         $data = $_POST;
-        $errors = ClaseDictada::validate($data);
+        $errors = ClaseDictada::validate($data, $claseId);
 
         if ($errors) {
             http_response_code(422);
@@ -173,6 +179,40 @@ class AdminController
     {
         ClaseDictada::delete((int) $id);
         $this->redirect('/admin/horas-dictadas', 'Registro eliminado correctamente.');
+    }
+
+    public function downloadJustification(string $id)
+    {
+        $clase = ClaseDictada::find((int) $id);
+
+        if (!$clase || empty($clase['justificacion_archivo_path'])) {
+            http_response_code(404);
+            return View::render('errors/404', ['title' => 'Justificacion no encontrada']);
+        }
+
+        $relativePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) $clase['justificacion_archivo_path']);
+        $baseDir = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'storage';
+        $filePath = $baseDir . DIRECTORY_SEPARATOR . $relativePath;
+        $realBase = realpath($baseDir);
+        $realFile = realpath($filePath);
+
+        if (!$realBase || !$realFile || !str_starts_with($realFile, $realBase) || !is_file($realFile)) {
+            http_response_code(404);
+            return View::render('errors/404', ['title' => 'Archivo no encontrado']);
+        }
+
+        $downloadName = (string) ($clase['justificacion_archivo_nombre'] ?: basename($realFile));
+        $contentType = is_file($realFile) && function_exists('mime_content_type')
+            ? (mime_content_type($realFile) ?: 'application/octet-stream')
+            : (string) ($clase['justificacion_archivo_tipo'] ?: 'application/octet-stream');
+
+        header('Content-Type: ' . $contentType);
+        header('Content-Length: ' . filesize($realFile));
+        header('Content-Disposition: inline; filename="' . str_replace('"', '', $downloadName) . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($realFile);
+
+        return '';
     }
 
     /* ─────────── DETALLE INDIVIDUAL DE DOCENTE ─────────── */
@@ -308,6 +348,22 @@ class AdminController
         return "\xEF\xBB\xBF" . ob_get_clean();
     }
 
+    /* ─────────── NOTIFICACIONES ─────────── */
+
+    public function markNotificationRead(string $id)
+    {
+        Notificacion::marcarLeida((int) $id);
+        header('Content-Type: application/json');
+        return json_encode(['ok' => true]);
+    }
+
+    public function markAllNotificationsRead()
+    {
+        Notificacion::marcarTodasLeidas();
+        $referer = $_SERVER['HTTP_REFERER'] ?? '/admin/dashboard';
+        $this->redirect($referer, 'Todas las notificaciones han sido marcadas como leídas.');
+    }
+
     private function renderHoursManagement(array $clase, array $errors = [], ?int $editingId = null)
     {
         return View::render('admin/hours-management', [
@@ -318,7 +374,7 @@ class AdminController
             'clases' => ClaseDictada::all(),
             'errors' => $errors,
             'editingId' => $editingId,
-            'flash' => $this->flash(),
+            'totalNotificaciones' => Notificacion::contarNoLeidas(),
         ]);
     }
 
@@ -345,15 +401,4 @@ class AdminController
         exit;
     }
 
-    private function flash(): ?string
-    {
-        $message = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-
-        if (is_array($message)) {
-            return $message['success'] ?? $message['error'] ?? null;
-        }
-
-        return $message;
-    }
 }

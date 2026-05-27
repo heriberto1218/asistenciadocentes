@@ -75,7 +75,7 @@ final class Docente
             'apellidos' => 'Los apellidos son obligatorios.',
             'dni' => 'El DNI es obligatorio.',
             'telefono' => 'El telefono es obligatorio.',
-            'correo' => 'El correo es obligatorio.'
+            'correo' => 'El correo es obligatorio.',
         ] as $field => $message) {
             if (trim((string) ($data[$field] ?? '')) === '') {
                 $errors[$field] = $message;
@@ -96,24 +96,52 @@ final class Docente
             }
         }
 
-        if (!isset($errors['correo'])) {
-            if (!filter_var((string) $data['correo'], FILTER_VALIDATE_EMAIL)) {
-                $errors['correo'] = 'Ingresa un correo valido.';
+        if (!isset($errors['correo']) && !filter_var((string) $data['correo'], FILTER_VALIDATE_EMAIL)) {
+            $errors['correo'] = 'Ingresa un correo valido.';
+        }
+
+        $duplicateMessages = [];
+
+        if (!isset($errors['dni'])) {
+            $duplicate = self::findDuplicateTeacher('dni', (string) $data['dni'], $ignoreId);
+            if ($duplicate) {
+                $firstName = self::firstName((string) $duplicate['nombres']);
+                $errors['dni'] = 'Ya existe un docente con este DNI, registrado por ' . $firstName . '.';
+                $duplicateMessages[] = 'El DNI <strong>' . self::escape(trim((string) $data['dni'])) . '</strong> ya esta registrado por <strong>' . self::escape($firstName) . '</strong>.';
             }
         }
 
-        if (!isset($errors['dni']) && self::existsByDni((string) $data['dni'], $ignoreId)) {
-            $errors['dni'] = 'Ya existe un docente registrado con este DNI.';
-            $errors['duplicate'] = '¡Alerta! Ya existe un docente registrado con este DNI: ' . trim((string)$data['dni']);
+        if (!isset($errors['telefono'])) {
+            $duplicate = self::findDuplicateTeacher('telefono', (string) $data['telefono'], $ignoreId);
+            if ($duplicate) {
+                $firstName = self::firstName((string) $duplicate['nombres']);
+                $errors['telefono'] = 'Ya existe un docente con este telefono, registrado por ' . $firstName . '.';
+                $duplicateMessages[] = 'El telefono <strong>' . self::escape(trim((string) $data['telefono'])) . '</strong> ya esta registrado por <strong>' . self::escape($firstName) . '</strong>.';
+            }
+        }
+
+        if (!isset($errors['correo'])) {
+            $duplicate = self::findDuplicateTeacher('correo', (string) $data['correo'], $ignoreId);
+            if ($duplicate) {
+                $firstName = self::firstName((string) $duplicate['nombres']);
+                $errors['correo'] = 'Ya existe un docente con este correo, registrado por ' . $firstName . '.';
+                $duplicateMessages[] = 'El correo <strong>' . self::escape(trim((string) $data['correo'])) . '</strong> ya esta registrado por <strong>' . self::escape($firstName) . '</strong>.';
+            }
+        }
+
+        if ($duplicateMessages) {
+            $errors['duplicate'] = count($duplicateMessages) === 1
+                ? $duplicateMessages[0]
+                : '<div class="text-start">Se encontraron los siguientes registros duplicados:<br><br>' . implode('<br>', array_map(fn($message) => '&bull; ' . $message, $duplicateMessages)) . '</div>';
         }
 
         return $errors;
     }
 
-    private static function existsByDni(string $dni, ?int $ignoreId = null): bool
+    private static function findDuplicateTeacher(string $field, string $value, ?int $ignoreId = null): ?array
     {
-        $sql = 'SELECT COUNT(*) FROM docentes WHERE dni = :dni';
-        $params = ['dni' => trim($dni)];
+        $sql = "SELECT nombres FROM docentes WHERE {$field} = :value";
+        $params = ['value' => trim($value)];
 
         if ($ignoreId !== null) {
             $sql .= ' AND id <> :id';
@@ -122,8 +150,21 @@ final class Docente
 
         $stmt = Database::connection()->prepare($sql);
         $stmt->execute($params);
+        $duplicate = $stmt->fetch();
 
-        return (int) $stmt->fetchColumn() > 0;
+        return $duplicate ?: null;
+    }
+
+    private static function firstName(string $names): string
+    {
+        $parts = preg_split('/\s+/', trim($names));
+
+        return $parts[0] ?? trim($names);
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
     }
 
     private static function fields(array $data): array

@@ -17,16 +17,14 @@ use App\Core\View;
         </div>
 
         <?php if (isset($errors['duplicate'])): ?>
-            <div class="alert alert-danger d-flex align-items-center shadow-sm mb-4 border-start border-4 border-danger" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-3 fs-3 text-danger"></i>
-                <div>
-                    <h5 class="alert-heading fw-bold mb-1">¡Alerta de Duplicado!</h5>
-                    <p class="mb-0"><?= View::e($errors['duplicate']) ?></p>
-                </div>
-            </div>
             <script>
-                window.addEventListener('DOMContentLoaded', () => {
-                    alert("<?= View::e($errors['duplicate']) ?>");
+                document.addEventListener('DOMContentLoaded', () => {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '¡Registro Duplicado!',
+                        html: <?= json_encode($errors['duplicate']) ?>,
+                        confirmButtonColor: '#dc3545'
+                    });
                 });
             </script>
         <?php endif; ?>
@@ -109,7 +107,7 @@ use App\Core\View;
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('docenteForm');
     if (form) {
-        // Form submit handler with custom pop-up alerts
+        // Form submit handler with SweetAlert2 pop-up alerts
         form.addEventListener('submit', (e) => {
             const nombres = document.getElementById('nombres').value.trim();
             const apellidos = document.getElementById('apellidos').value.trim();
@@ -149,7 +147,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (errors.length > 0) {
                 e.preventDefault();
-                alert("Por favor corrija los siguientes errores de validación:\n\n" + errors.map(err => "• " + err).join("\n"));
+                
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Errores de validación',
+                    html: `<div class="text-start">Por favor corrija los siguientes errores para continuar:<br><br>${errors.map(err => "• " + err).join("<br>")}</div>`,
+                    confirmButtonColor: '#dc3545'
+                });
                 
                 // Add is-invalid visual classes dynamically to inputs for better UX
                 if (!nombres) document.getElementById('nombres').classList.add('is-invalid');

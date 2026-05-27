@@ -49,10 +49,28 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
 </div>
 
 <?php if (!$docentes): ?>
-    <div class="alert alert-warning shadow-sm">
+    <div class="border border-warning-subtle bg-warning-subtle text-warning-emphasis rounded-3 p-3 shadow-sm">
         <i class="bi bi-exclamation-triangle me-1"></i>
         Primero registra un docente para poder administrar horas dictadas.
     </div>
+<?php endif; ?>
+
+<?php if (isset($errors['duplicate'])): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Conflicto de registro',
+                html: <?= json_encode($errors['duplicate']) ?>,
+                confirmButtonColor: '#dc3545',
+                iconColor: '#dc3545',
+                customClass: {
+                    popup: 'rounded-4 border-0 shadow-lg',
+                    confirmButton: 'btn btn-danger px-4 py-2'
+                }
+            });
+        });
+    </script>
 <?php endif; ?>
 
 <!-- Modal Formulario -->
@@ -175,6 +193,7 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
             <h2 class="h5 fw-bold mb-1">Registros guardados</h2>
             <p class="text-secondary mb-0">Desde aquí el administrador puede editar o eliminar horas dictadas.</p>
         </div>
+    </div>
     <div class="card-body p-3 p-lg-4">
         <div class="table-responsive">
             <table class="table report-table align-middle mb-0">
@@ -189,12 +208,13 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                         <th>Nro. de horas</th>
                         <th>Firma</th>
                         <th>Observaciones</th>
+                        <th>JustificaciÃ³n</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (!$clases): ?>
-                        <tr><td colspan="10" class="text-secondary text-center p-4">Aun no hay horas dictadas registradas.</td></tr>
+                        <tr><td colspan="11" class="text-secondary text-center p-4">Aun no hay horas dictadas registradas.</td></tr>
                     <?php endif; ?>
 
                     <?php foreach ($clases as $registro): ?>
@@ -211,6 +231,25 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                             <td class="text-center fw-bold"><?= View::e((string) $registro['numero_horas']) ?></td>
                             <td class="text-center"><?= View::e($registro['firma'] ?? '') ?></td>
                             <td><?= View::e($registro['observaciones'] ?? '') ?></td>
+                            <td class="text-center">
+                                <?php if (!empty($registro['justificacion_motivo']) || !empty($registro['justificacion_archivo_path'])): ?>
+                                    <button class="btn btn-sm btn-outline-info btn-view-justificacion"
+                                            type="button"
+                                            data-dni="<?= View::e($registro['justificacion_dni'] ?? '') ?>"
+                                            data-nombres="<?= View::e($registro['justificacion_nombres'] ?? '') ?>"
+                                            data-apellidos="<?= View::e($registro['justificacion_apellidos'] ?? '') ?>"
+                                            data-telefono="<?= View::e($registro['justificacion_telefono'] ?? '') ?>"
+                                            data-motivo="<?= View::e($registro['justificacion_motivo'] ?? '') ?>"
+                                            data-clase="<?= View::e($registro['justificacion_clase'] ?? '') ?>"
+                                            data-aula="<?= View::e($registro['justificacion_aula'] ?? '') ?>"
+                                            data-archivo="<?= View::e($registro['justificacion_archivo_nombre'] ?? '') ?>"
+                                            data-url="/admin/justificaciones/<?= View::e((string) $registro['id']) ?>/archivo">
+                                        <i class="bi bi-file-earmark-text me-1"></i> Ver
+                                    </button>
+                                <?php else: ?>
+                                    <span class="text-secondary small">Sin archivo</span>
+                                <?php endif; ?>
+                            </td>
                             <td>
                                 <div class="d-flex justify-content-end gap-2">
                                     <a class="btn btn-sm btn-outline-primary" href="/admin/horas-dictadas/<?= View::e((string) $registro['id']) ?>/editar">
@@ -230,56 +269,6 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                     <?php endforeach; ?>
                 </tbody>
             </table>
-        </div>
-    </div>
-</div>
-
-<!-- Modal de confirmación para eliminar -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-            <div class="modal-header border-0 pb-0" style="background: linear-gradient(135deg, #fee2e2, #fecaca); padding: 2rem 2rem 1rem;">
-                <div class="d-flex align-items-center gap-3">
-                    <div style="width:52px; height:52px; border-radius:50%; background:#dc3545; display:flex; align-items:center; justify-content:center;">
-                        <i class="bi bi-exclamation-triangle-fill text-white" style="font-size: 1.5rem;"></i>
-                    </div>
-                    <div>
-                        <h5 class="modal-title fw-bold mb-0" id="deleteModalLabel" style="color: #991b1b;">Confirmar eliminación</h5>
-                        <small class="text-muted">Esta acción no se puede deshacer</small>
-                    </div>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body px-4 py-4">
-                <p class="mb-3" style="color: #374151;">¿Estás seguro de que deseas eliminar este registro de horas dictadas?</p>
-                <div class="p-3 rounded-3" style="background: #f9fafb; border: 1px solid #e5e7eb;">
-                    <div class="row g-2">
-                        <div class="col-sm-4">
-                            <small class="text-muted d-block">Docente</small>
-                            <strong id="deleteDocente" style="color: #111827;"></strong>
-                        </div>
-                        <div class="col-sm-4">
-                            <small class="text-muted d-block">Fecha</small>
-                            <strong id="deleteFecha" style="color: #111827;"></strong>
-                        </div>
-                        <div class="col-sm-4">
-                            <small class="text-muted d-block">Nro. de horas</small>
-                            <strong id="deleteHoras" style="color: #111827;"></strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">
-                    <i class="bi bi-x-circle me-1"></i> Cancelar
-                </button>
-                <form id="deleteForm" method="post" action="">
-                    <input type="hidden" name="_method" value="DELETE">
-                    <button type="submit" class="btn btn-danger px-4">
-                        <i class="bi bi-trash me-1"></i> Sí, eliminar
-                    </button>
-                </form>
-            </div>
         </div>
     </div>
 </div>
@@ -328,8 +317,52 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
         horaTermino.addEventListener('change', calculateHours);
         updateDayPreview();
 
-        /* ── Alerta de confirmación para eliminar ── */
-        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        /* ── Alerta de confirmación para eliminar con SweetAlert2 ── */
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, function(char) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[char];
+            });
+        }
+
+        document.querySelectorAll('.btn-view-justificacion').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const fileLink = this.dataset.archivo
+                    ? `<a class="btn btn-primary mt-3" href="${this.dataset.url}" target="_blank" rel="noopener">
+                           <i class="bi bi-box-arrow-up-right me-1"></i> Ver / descargar archivo
+                       </a>`
+                    : '<span class="badge text-bg-secondary mt-3">Sin archivo adjunto</span>';
+
+                Swal.fire({
+                    title: 'Justificacion de permiso',
+                    html: `
+                        <div class="text-start">
+                            <div class="row g-2">
+                                <div class="col-sm-4"><strong>DNI:</strong><br>${escapeHtml(this.dataset.dni)}</div>
+                                <div class="col-sm-8"><strong>Nombres y apellidos:</strong><br>${escapeHtml(this.dataset.nombres)} ${escapeHtml(this.dataset.apellidos)}</div>
+                                <div class="col-sm-4"><strong>Telefono:</strong><br>${escapeHtml(this.dataset.telefono)}</div>
+                                <div class="col-sm-5"><strong>Clase a dictar:</strong><br>${escapeHtml(this.dataset.clase)}</div>
+                                <div class="col-sm-3"><strong>Aula:</strong><br>${escapeHtml(this.dataset.aula)}</div>
+                                <div class="col-12"><strong>Motivo de permiso:</strong><br>${escapeHtml(this.dataset.motivo)}</div>
+                                <div class="col-12"><strong>Archivo:</strong><br>${escapeHtml(this.dataset.archivo || 'Sin archivo')}</div>
+                            </div>
+                            ${fileLink}
+                        </div>`,
+                    width: 760,
+                    confirmButtonText: 'Cerrar',
+                    confirmButtonColor: 'var(--cpu-navy)',
+                    customClass: {
+                        popup: 'rounded-4 border-0 shadow-lg',
+                        confirmButton: 'btn btn-primary px-4'
+                    }
+                });
+            });
+        });
 
         document.querySelectorAll('.btn-delete-hora').forEach(function(btn) {
             btn.addEventListener('click', function() {
@@ -338,12 +371,36 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                 const fecha = this.dataset.fecha;
                 const horas = this.dataset.horas;
 
-                document.getElementById('deleteDocente').textContent = docente;
-                document.getElementById('deleteFecha').textContent = fecha;
-                document.getElementById('deleteHoras').textContent = horas + ' hora(s)';
-                document.getElementById('deleteForm').action = '/admin/horas-dictadas/' + id;
-
-                deleteModal.show();
+                Swal.fire({
+                    title: '¿Confirmar eliminación?',
+                    html: `<p class="mb-3">¿Estás seguro de que deseas eliminar este registro de horas dictadas? Esta acción no se puede deshacer.</p>
+                           <div class="p-3 rounded text-start" style="background: #f9fafb; border: 1px solid #e5e7eb; font-size: 0.9rem; color: #374151;">
+                               <strong>Docente:</strong> ${docente}<br>
+                               <strong>Fecha:</strong> ${fecha}<br>
+                               <strong>Horas:</strong> ${horas} hora(s)
+                           </div>`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        const form = document.createElement('form');
+                        form.method = 'post';
+                        form.action = '/admin/horas-dictadas/' + id;
+                        
+                        const methodInput = document.createElement('input');
+                        methodInput.type = 'hidden';
+                        methodInput.name = '_method';
+                        methodInput.value = 'DELETE';
+                        
+                        form.appendChild(methodInput);
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                });
             });
         });
 

@@ -33,6 +33,10 @@ $nombreMes = static function (string $periodo) use ($meses): string {
     return $meses[$month] ?? $periodo;
 };
 
+$nombrePeriodo = static function (string $periodo) use ($nombreMes): string {
+    return $nombreMes($periodo) . ' ' . substr($periodo, 0, 4);
+};
+
 $currentMonth = null;
 $isAdmin = AuthMiddleware::isAdmin();
 
@@ -45,9 +49,28 @@ $isAdmin = AuthMiddleware::isAdmin();
     </div>
     <div class="d-flex flex-column flex-sm-row gap-2">
         <?php if ($isAdmin): ?>
-            <a class="btn btn-info fw-bold" href="/clases/exportar-excel">
-                <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
-            </a>
+            <div class="btn-group">
+                <a class="btn btn-info fw-bold" href="/clases/exportar-excel">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Exportar todo
+                </a>
+                <button type="button" class="btn btn-info dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="visually-hidden">Exportar por mes</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><h6 class="dropdown-header">Exportar por mes</h6></li>
+                    <?php if (empty($mesesRegistrados)): ?>
+                        <li><span class="dropdown-item-text text-secondary">Sin meses registrados</span></li>
+                    <?php endif; ?>
+                    <?php foreach (($mesesRegistrados ?? []) as $mes): ?>
+                        <li>
+                            <a class="dropdown-item d-flex justify-content-between gap-3" href="/clases/exportar-excel?mes=<?= View::e($mes['periodo']) ?>">
+                                <span><?= View::e($nombrePeriodo($mes['periodo'])) ?></span>
+                                <small class="text-secondary"><?= View::e((string) $mes['total_horas']) ?> h</small>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
         <?php endif; ?>
         <a class="btn btn-primary" href="/clases/crear">
             <i class="bi bi-plus-circle me-1"></i> Registrar clase
@@ -55,9 +78,7 @@ $isAdmin = AuthMiddleware::isAdmin();
     </div>
 </div>
 
-<?php if ($flash): ?>
-    <div class="alert alert-success shadow-sm"><i class="bi bi-check-circle me-1"></i><?= View::e($flash) ?></div>
-<?php endif; ?>
+
 
 <div class="row g-3 mb-4">
     <div class="col-md-4">
@@ -82,11 +103,12 @@ $isAdmin = AuthMiddleware::isAdmin();
                         <th>Nro. de horas</th>
                         <th>Firma</th>
                         <th>Observaciones</th>
+                        <?php if ($isAdmin): ?><th>JustificaciÃ³n</th><?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (!$clases): ?>
-                        <tr><td colspan="8" class="text-secondary p-4 text-center">Aun no hay clases registradas.</td></tr>
+                        <tr><td colspan="<?= $isAdmin ? '9' : '8' ?>" class="text-secondary p-4 text-center">Aun no hay clases registradas.</td></tr>
                     <?php endif; ?>
 
                     <?php foreach ($clases as $index => $clase): ?>
@@ -99,6 +121,7 @@ $isAdmin = AuthMiddleware::isAdmin();
                                 <td class="text-center"><?= View::e((string) ($totalesPorMes[$currentMonth] ?? 0)) ?></td>
                                 <td></td>
                                 <td></td>
+                                <?php if ($isAdmin): ?><td></td><?php endif; ?>
                             </tr>
                         <?php endif; ?>
                         <?php $currentMonth = $periodo; ?>
@@ -114,6 +137,19 @@ $isAdmin = AuthMiddleware::isAdmin();
                             <td class="text-center fw-bold"><?= View::e((string) $clase['numero_horas']) ?></td>
                             <td class="text-center"><?= View::e($clase['firma'] ?? '') ?></td>
                             <td><?= View::e($clase['observaciones'] ?? '') ?></td>
+                            <?php if ($isAdmin): ?>
+                                <td class="text-center">
+                                    <?php if (!empty($clase['justificacion_archivo_path'])): ?>
+                                        <a class="btn btn-sm btn-outline-info" href="/admin/justificaciones/<?= View::e((string) $clase['id']) ?>/archivo" target="_blank" rel="noopener">
+                                            <i class="bi bi-file-earmark-text me-1"></i> Ver
+                                        </a>
+                                    <?php elseif (!empty($clase['justificacion_motivo'])): ?>
+                                        <span class="badge text-bg-info">Registrada</span>
+                                    <?php else: ?>
+                                        <span class="text-secondary small">Sin archivo</span>
+                                    <?php endif; ?>
+                                </td>
+                            <?php endif; ?>
                         </tr>
 
                         <?php if ($index === array_key_last($clases)): ?>
@@ -122,6 +158,7 @@ $isAdmin = AuthMiddleware::isAdmin();
                                 <td class="text-center"><?= View::e((string) ($totalesPorMes[$currentMonth] ?? 0)) ?></td>
                                 <td></td>
                                 <td></td>
+                                <?php if ($isAdmin): ?><td></td><?php endif; ?>
                             </tr>
                         <?php endif; ?>
                     <?php endforeach; ?>

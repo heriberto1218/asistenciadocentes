@@ -17,9 +17,7 @@ $isAdmin = AuthMiddleware::isAdmin();
     </a>
 </div>
 
-<?php if ($flash): ?>
-    <div class="alert alert-success shadow-sm"><i class="bi bi-check-circle me-1"></i><?= View::e($flash) ?></div>
-<?php endif; ?>
+
 
 <div class="card page-card">
     <div class="table-responsive">
@@ -54,9 +52,9 @@ $isAdmin = AuthMiddleware::isAdmin();
                                 <a class="btn btn-sm btn-outline-primary" href="/docentes/<?= View::e((string) $docente['id']) ?>/editar">
                                     <i class="bi bi-pencil-square me-1"></i> Editar
                                 </a>
-                                <form method="post" action="/docentes/<?= View::e((string) $docente['id']) ?>" onsubmit="return confirm('¿Eliminar este docente? Tambien se eliminaran sus clases registradas.');">
+                                <form method="post" action="/docentes/<?= View::e((string) $docente['id']) ?>" class="confirm-delete-form" data-name="<?= View::e($docente['nombres'] . ' ' . $docente['apellidos']) ?>">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button class="btn btn-sm btn-outline-danger" type="submit">
+                                    <button class="btn btn-sm btn-outline-danger btn-delete" type="button">
                                         <i class="bi bi-trash me-1"></i> Eliminar
                                     </button>
                                 </form>
@@ -69,3 +67,30 @@ $isAdmin = AuthMiddleware::isAdmin();
         </table>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.confirm-delete-form').forEach(form => {
+        const btn = form.querySelector('.btn-delete');
+        if (btn) {
+            btn.addEventListener('click', () => {
+                const name = form.dataset.name;
+                Swal.fire({
+                    title: '¿Eliminar docente?',
+                    text: `¿Estás seguro de que deseas eliminar a "${name}"? También se eliminarán todas sus clases registradas. Esta acción no se puede deshacer.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        }
+    });
+});
+</script>
