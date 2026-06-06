@@ -183,6 +183,30 @@ $dias = [1 => 'Lun', 2 => 'Mar', 3 => 'Mie', 4 => 'Jue', 5 => 'Vie', 6 => 'Sab',
                             <i class="bi bi-journal-text me-1"></i> Clases
                         </a>
                     </div>
+                    <div class="border-top pt-2 mt-2">
+                        <form method="POST" action="/admin/settings/toggle-working-hours">
+                            <button type="submit" class="btn btn-<?= $workingHoursEnabled ? 'warning' : 'outline-secondary' ?> w-100 mb-2">
+                                <i class="bi bi-clock-history me-1"></i>
+                                Horario laborable: <?= $workingHoursEnabled ? 'ACTIVADO' : 'DESACTIVADO' ?>
+                            </button>
+                        </form>
+                        <form method="POST" action="/admin/settings/update-working-hours" class="row g-1">
+                            <div class="col-5">
+                                <input type="time" class="form-control form-control-sm" name="working_hours_start" value="<?= View::e($workingHoursStart) ?>">
+                            </div>
+                            <div class="col-1 text-center d-flex align-items-center justify-content-center text-secondary fw-bold">
+                                &ndash;
+                            </div>
+                            <div class="col-5">
+                                <input type="time" class="form-control form-control-sm" name="working_hours_end" value="<?= View::e($workingHoursEnd) ?>">
+                            </div>
+                            <div class="col-1">
+                                <button class="btn btn-sm btn-outline-primary w-100" title="Guardar horario">
+                                    <i class="bi bi-check"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

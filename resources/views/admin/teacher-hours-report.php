@@ -35,122 +35,131 @@ $monthNamesFull = [
     </div>
 </div>
 
-<?php if (empty($docentes)): ?>
-    <div class="card page-card">
-        <div class="card-body text-center py-5">
-            <i class="bi bi-inbox display-4 text-secondary mb-3 d-block"></i>
-            <h5 class="text-secondary">No hay datos de clases registrados aún</h5>
-            <p class="text-muted mb-3">Registra clases dictadas para generar el reporte de horas.</p>
-            <a href="/clases/crear" class="btn btn-primary">
-                <i class="bi bi-plus-circle me-1"></i> Registrar clase
-            </a>
+<!-- Resumen General -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat p-3 shadow-sm">
+            <div class="text-secondary small">Total de Docentes</div>
+            <div class="h4 mb-0 fw-bold"><?= count($docentes) ?></div>
         </div>
     </div>
-<?php else: ?>
-    <!-- Resumen General -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="stat p-3 shadow-sm">
-                <div class="text-secondary small">Total de Docentes</div>
-                <div class="h4 mb-0 fw-bold"><?= count($docentes) ?></div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat p-3 shadow-sm">
-                <div class="text-secondary small">Períodos Registrados</div>
-                <div class="h4 mb-0 fw-bold"><?= count($meses) ?></div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat p-3 shadow-sm">
-                <div class="text-secondary small">Horas Totales</div>
-                <?php $horasTotal = array_sum(array_map(function($d) { return $d['total']; }, $docentes)); ?>
-                <div class="h4 mb-0 fw-bold" style="color:var(--cpu-blue)"><?= $horasTotal ?> horas</div>
-            </div>
+    <div class="col-md-4">
+        <div class="stat p-3 shadow-sm">
+            <div class="text-secondary small">Períodos Registrados</div>
+            <div class="h4 mb-0 fw-bold"><?= count($meses) ?></div>
         </div>
     </div>
+    <div class="col-md-4">
+        <div class="stat p-3 shadow-sm">
+            <div class="text-secondary small">Horas Totales</div>
+            <?php $horasTotal = array_sum(array_map(function($d) { return $d['total']; }, $docentes)); ?>
+            <div class="h4 mb-0 fw-bold" style="color:var(--cpu-blue)"><?= $horasTotal ?> horas</div>
+        </div>
+    </div>
+</div>
 
-    <!-- Tabla principal -->
-    <div class="card page-card">
-        <div class="card-body p-3 p-lg-4">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="border:1px solid #dee2e6;">
-                    <thead>
-                        <tr style="background:var(--cpu-navy);color:#fff;">
-                            <th style="min-width:200px;padding:.75rem 1rem;">Docente</th>
-                            <?php foreach ($meses as $mes): ?>
-                                <th class="text-center" style="padding:.75rem .5rem;">
-                                    <?php
-                                        list($year, $month) = explode('-', $mes);
-                                        echo $monthNames[$month] . ' ' . substr($year, -2);
-                                    ?>
-                                </th>
-                            <?php endforeach; ?>
-                            <th class="text-center" style="background:var(--cpu-blue);padding:.75rem .5rem;min-width:80px;">
-                                <strong>Total</strong>
-                            </th>
-                            <th class="text-center" style="padding:.75rem .5rem;width:70px;">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($docentes as $docenteKey => $docente): ?>
-                            <tr>
-                                <td style="padding:.6rem 1rem;">
-                                    <a href="/admin/docentes/<?= $docente['id'] ?>" class="text-decoration-none text-dark fw-semibold d-flex align-items-center gap-2">
-                                        <i class="bi bi-person-circle" style="color:var(--cpu-blue)"></i>
-                                        <?= View::e($docente['apellidos'] . ', ' . $docente['nombres']) ?>
-                                    </a>
-                                </td>
-                                <?php foreach ($meses as $mes): ?>
-                                    <td class="text-center" style="padding:.6rem .5rem;">
-                                        <?php
-                                            $horas = $docente['horas'][$mes] ?? 0;
-                                            if ($horas > 0) {
-                                                echo '<span class="badge text-bg-light border fw-semibold">' . $horas . '</span>';
-                                            } else {
-                                                echo '<span class="text-muted">—</span>';
-                                            }
-                                        ?>
-                                    </td>
-                                <?php endforeach; ?>
-                                <td class="text-center" style="background:rgba(18,217,239,.12);padding:.6rem .5rem;">
-                                    <strong class="fs-6"><?= $docente['total'] ?></strong>
-                                </td>
-                                <td class="text-center" style="padding:.6rem .5rem;">
-                                    <div class="d-flex gap-1 justify-content-center">
-                                        <a href="/admin/docentes/<?= $docente['id'] ?>" class="btn btn-sm btn-outline-primary" title="Ver detalle">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a href="/admin/docentes/<?= $docente['id'] ?>/excel" class="btn btn-sm btn-outline-success" title="Exportar Excel">
-                                            <i class="bi bi-download"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                    <tfoot>
-                        <tr style="background:#f8fafc;">
-                            <td class="fw-bold text-end" style="padding:.75rem 1rem;">TOTALES</td>
-                            <?php foreach ($meses as $mes): ?>
-                                <td class="text-center fw-bold" style="padding:.75rem .5rem;">
-                                    <?php
-                                        $totalMes = 0;
-                                        foreach ($docentes as $d) {
-                                            $totalMes += $d['horas'][$mes] ?? 0;
-                                        }
-                                        echo $totalMes > 0 ? $totalMes : '—';
-                                    ?>
-                                </td>
-                            <?php endforeach; ?>
-                            <td class="text-center fw-bold fs-5" style="background:rgba(18,217,239,.2);padding:.75rem .5rem;">
-                                <?= $horasTotal ?>
-                            </td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
+<!-- Buscador -->
+<div class="mb-3">
+    <form method="GET" action="/admin/reportes/horas-docentes" class="d-flex gap-2">
+        <div class="input-group" style="max-width:400px;">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input class="form-control" type="search" name="search" placeholder="Buscar docente por nombre o apellido" value="<?= View::e($search ?? '') ?>">
+            <?php if (!empty($search)): ?>
+                <a class="btn btn-outline-secondary" href="/admin/reportes/horas-docentes">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            <?php endif; ?>
         </div>
+    </form>
+</div>
+
+<!-- Tabla principal -->
+<div class="card page-card">
+    <div class="card-body p-3 p-lg-4">
+        <?php if (empty($docentes)): ?>
+            <div class="text-center py-4">
+                <i class="bi bi-inbox display-5 text-secondary d-block mb-2"></i>
+                <p class="text-secondary"><?= $search ? 'No se encontraron docentes con ese criterio.' : 'No hay datos de clases registrados aún.' ?></p>
+            </div>
+        <?php else: ?>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="border:1px solid #dee2e6;">
+                <thead>
+                    <tr style="background:var(--cpu-navy);color:#fff;">
+                        <th style="min-width:200px;padding:.75rem 1rem;">Docente</th>
+                        <?php foreach ($meses as $mes): ?>
+                            <th class="text-center" style="padding:.75rem .5rem;">
+                                <?php
+                                    list($year, $month) = explode('-', $mes);
+                                    echo $monthNames[$month] . ' ' . substr($year, -2);
+                                ?>
+                            </th>
+                        <?php endforeach; ?>
+                        <th class="text-center" style="background:var(--cpu-blue);padding:.75rem .5rem;min-width:80px;">
+                            <strong>Total</strong>
+                        </th>
+                        <th class="text-center" style="padding:.75rem .5rem;width:70px;">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($docentes as $docenteKey => $docente): ?>
+                        <tr>
+                            <td style="padding:.6rem 1rem;">
+                                <a href="/admin/docentes/<?= $docente['id'] ?>" class="text-decoration-none text-dark fw-semibold d-flex align-items-center gap-2">
+                                    <i class="bi bi-person-circle" style="color:var(--cpu-blue)"></i>
+                                    <?= View::e($docente['apellidos'] . ', ' . $docente['nombres']) ?>
+                                </a>
+                            </td>
+                            <?php foreach ($meses as $mes): ?>
+                                <td class="text-center" style="padding:.6rem .5rem;">
+                                    <?php
+                                        $horas = $docente['horas'][$mes] ?? 0;
+                                        if ($horas > 0) {
+                                            echo '<span class="badge text-bg-light border fw-semibold">' . $horas . '</span>';
+                                        } else {
+                                            echo '<span class="text-muted">—</span>';
+                                        }
+                                    ?>
+                                </td>
+                            <?php endforeach; ?>
+                            <td class="text-center" style="background:rgba(18,217,239,.12);padding:.6rem .5rem;">
+                                <strong class="fs-6"><?= $docente['total'] ?></strong>
+                            </td>
+                            <td class="text-center" style="padding:.6rem .5rem;">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a href="/admin/docentes/<?= $docente['id'] ?>" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="/admin/docentes/<?= $docente['id'] ?>/excel" class="btn btn-sm btn-outline-success" title="Exportar Excel">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+                <tfoot>
+                    <tr style="background:#f8fafc;">
+                        <td class="fw-bold text-end" style="padding:.75rem 1rem;">TOTALES</td>
+                        <?php foreach ($meses as $mes): ?>
+                            <td class="text-center fw-bold" style="padding:.75rem .5rem;">
+                                <?php
+                                    $totalMes = 0;
+                                    foreach ($docentes as $d) {
+                                        $totalMes += $d['horas'][$mes] ?? 0;
+                                    }
+                                    echo $totalMes > 0 ? $totalMes : '—';
+                                ?>
+                            </td>
+                        <?php endforeach; ?>
+                        <td class="text-center fw-bold fs-5" style="background:rgba(18,217,239,.2);padding:.75rem .5rem;">
+                            <?= $horasTotal ?>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <?php endif; ?>
     </div>
-<?php endif; ?>
+</div>

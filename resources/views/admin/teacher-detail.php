@@ -27,8 +27,32 @@ $currentMonth = null;
         </h1>
         <p class="text-secondary mb-0">Detalle completo de clases dictadas y horas trabajadas.</p>
     </div>
-    <div class="d-flex flex-column flex-sm-row gap-2">
-        <a href="/admin/docentes/<?= $docente['id'] ?>/excel" class="btn btn-success fw-bold">
+    <div class="d-flex flex-column flex-sm-row gap-2 align-items-end">
+        <form class="d-flex gap-2 align-items-end" method="GET" action="/admin/docentes/<?= $docente['id'] ?>">
+            <div>
+                <label class="form-label small fw-semibold mb-1 visually-hidden" for="filterMes">Filtrar por mes</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-funnel"></i></span>
+                    <select class="form-select" name="mes" id="filterMes" onchange="this.form.submit()">
+                        <option value="">Todos los meses</option>
+                        <?php foreach ($allMeses as $mes): ?>
+                            <option value="<?= View::e($mes) ?>" <?= ($selectedMonth ?? '') === $mes ? 'selected' : '' ?>>
+                                <?php
+                                    $parts = explode('-', $mes);
+                                    echo ($mesesNombres[$parts[1]] ?? $parts[1]) . ' ' . $parts[0];
+                                ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if ($selectedMonth): ?>
+                        <a class="btn btn-outline-secondary" href="/admin/docentes/<?= $docente['id'] ?>">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </form>
+        <a href="/admin/docentes/<?= $docente['id'] ?>/excel<?= $selectedMonth ? '?mes=' . View::e($selectedMonth) : '' ?>" class="btn btn-success fw-bold">
             <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
         </a>
         <a href="/admin/reportes/horas-docentes" class="btn btn-outline-secondary">
@@ -162,16 +186,17 @@ $currentMonth = null;
                 <table class="table report-table align-middle mb-0">
                     <thead>
                         <tr>
-                            <th>Día</th>
-                            <th>Asignatura</th>
-                            <th>Tema</th>
-                            <th>Fecha</th>
-                            <th>Hora Inicio</th>
-                            <th>Hora Término</th>
-                            <th>Aula</th>
-                            <th>Nro. Horas</th>
-                            <th>Firma</th>
-                            <th>Observaciones</th>
+                        <th>Día</th>
+                        <th>Asignatura</th>
+                        <th>Tema</th>
+                        <th>Fecha</th>
+                        <th>Hora Inicio</th>
+                        <th>Firma inicio</th>
+                        <th>Hora Término</th>
+                        <th>Firma término</th>
+                        <th>Aula</th>
+                        <th>Nro. Horas</th>
+                        <th>Observaciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -181,7 +206,7 @@ $currentMonth = null;
                                 if ($currentMonth !== null && $currentMonth !== $periodo):
                             ?>
                                 <tr style="background:#f0f7ff;">
-                                    <td colspan="7" class="text-end fw-bold text-uppercase" style="color:var(--cpu-navy);">
+                                    <td colspan="9" class="text-end fw-bold text-uppercase" style="color:var(--cpu-navy);">
                                         Total horas <?= View::e($mesesNombres[substr($currentMonth, 5, 2)] ?? $currentMonth) ?>
                                     </td>
                                     <td class="text-center fw-bold" style="background:rgba(18,217,239,.15);">
@@ -195,7 +220,7 @@ $currentMonth = null;
                                             echo $horasMes;
                                         ?>
                                     </td>
-                                    <td colspan="2"></td>
+                                    <td colspan="1"></td>
                                 </tr>
                             <?php endif; ?>
                             <?php $currentMonth = $periodo; ?>
@@ -205,16 +230,17 @@ $currentMonth = null;
                                 <td><?= View::e($clase['tema'] ?? '') ?></td>
                                 <td class="text-center"><?= View::e(date('d/m/Y', strtotime($clase['fecha']))) ?></td>
                                 <td class="text-center"><?= View::e(substr($clase['hora_inicio'], 0, 5)) ?></td>
+                                <td class="text-center"><?= View::e($clase['firma'] ?? '') ?></td>
                                 <td class="text-center"><?= View::e(substr($clase['hora_termino'], 0, 5)) ?></td>
+                                <td class="text-center"><?= View::e($clase['firma_termino'] ?? '') ?></td>
                                 <td class="text-center"><?= View::e($clase['aula']) ?></td>
                                 <td class="text-center fw-bold"><?= View::e((string) $clase['numero_horas']) ?></td>
-                                <td class="text-center"><?= View::e($clase['firma'] ?? '') ?></td>
                                 <td><?= View::e($clase['observaciones'] ?? '') ?></td>
                             </tr>
 
                             <?php if ($index === array_key_last($clases)): ?>
                                 <tr style="background:#f0f7ff;">
-                                    <td colspan="7" class="text-end fw-bold text-uppercase" style="color:var(--cpu-navy);">
+                                    <td colspan="9" class="text-end fw-bold text-uppercase" style="color:var(--cpu-navy);">
                                         Total horas <?= View::e($mesesNombres[substr($currentMonth, 5, 2)] ?? $currentMonth) ?>
                                     </td>
                                     <td class="text-center fw-bold" style="background:rgba(18,217,239,.15);">
@@ -228,16 +254,16 @@ $currentMonth = null;
                                             echo $horasMes;
                                         ?>
                                     </td>
-                                    <td colspan="2"></td>
+                                    <td colspan="1"></td>
                                 </tr>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </tbody>
                     <tfoot>
                         <tr style="background:var(--cpu-navy);color:#fff;">
-                            <td colspan="7" class="text-end fw-bold text-uppercase">TOTAL GENERAL</td>
+                            <td colspan="9" class="text-end fw-bold text-uppercase">TOTAL GENERAL</td>
                             <td class="text-center fw-bold fs-5"><?= $totalHoras ?></td>
-                            <td colspan="2"></td>
+                            <td colspan="1"></td>
                         </tr>
                     </tfoot>
                 </table>

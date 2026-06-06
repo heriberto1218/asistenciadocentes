@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Core\Settings;
 use App\Core\View;
 use App\Models\ClaseDictada;
 use App\Models\Docente;
@@ -13,24 +14,35 @@ final class ClaseController
 {
     public function index(): string
     {
+        $period = $this->validPeriod((string) ($_GET['mes'] ?? ''));
+        $clases = $period ? ClaseDictada::allByMonth($period) : ClaseDictada::all();
+        $totalesPorMes = ClaseDictada::totalHorasPorMes();
+
         return View::render('clases/index', [
             'title' => 'Clases dictadas',
             'active' => 'registros',
-            'clases' => ClaseDictada::all(),
-            'totalHoras' => ClaseDictada::totalHoras(),
-            'totalesPorMes' => ClaseDictada::totalHorasPorMes(),
+            'clases' => $clases,
+            'totalHoras' => $period ? ($totalesPorMes[$period] ?? 0) : ClaseDictada::totalHoras(),
+            'totalesPorMes' => $totalesPorMes,
             'mesesRegistrados' => ClaseDictada::mesesRegistrados(),
+            'selectedMonth' => $period,
         ]);
     }
 
     public function create(): string
     {
+        $workingHoursBlocked = false;
+        if (Settings::isWorkingHoursEnabled() && !Settings::isWithinWorkingHours()) {
+            $workingHoursBlocked = true;
+        }
+
         return View::render('clases/create', [
             'title' => 'Registrar clase dictada',
             'active' => 'clases',
             'clase' => $this->defaults(),
             'docentes' => Docente::all(),
             'errors' => [],
+            'workingHoursBlocked' => $workingHoursBlocked,
         ]);
     }
 
@@ -58,6 +70,10 @@ final class ClaseController
 
     public function store(): string
     {
+        if (Settings::isWorkingHoursEnabled() && !Settings::isWithinWorkingHours()) {
+            $this->redirect('/clases/crear', 'No se pueden registrar clases fuera del horario laborable (13:00 - 23:59).');
+        }
+
         $data = $_POST;
         $errors = ClaseDictada::validate($data);
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\DocenteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\JustificacionController;
+use App\Http\Controllers\DocentePanelController;
 
 $router->get('/', [ClaseController::class, 'create']);
 
@@ -47,6 +48,21 @@ $router->get('/admin/reportes/horas-docentes/excel', [AdminController::class, 'e
 $router->get('/admin/docentes/{id}', [AdminController::class, 'teacherDetail']);
 $router->get('/admin/docentes/{id}/excel', [AdminController::class, 'exportTeacherDetailExcel']);
 
+// Settings routes
+$router->post('/admin/settings/toggle-working-hours', [AdminController::class, 'toggleWorkingHours']);
+$router->post('/admin/settings/update-working-hours', [AdminController::class, 'updateWorkingHours']);
+
 // Notifications routes
 $router->post('/admin/notificaciones/leer-todas', [AdminController::class, 'markAllNotificationsRead']);
 $router->post('/admin/notificaciones/{id}/leer', [AdminController::class, 'markNotificationRead']);
+
+// Docente Panel routes
+$router->get('/docente/login', [AuthController::class, 'docenteLogin']);
+$router->post('/docente/authenticate', [AuthController::class, 'docenteAuthenticate']);
+$router->get('/docente/dashboard', [DocentePanelController::class, 'dashboard']);
+$router->get('/docente/mis-clases', [DocentePanelController::class, 'misClases']);
+$router->get('/docente/clases/{id}', [DocentePanelController::class, 'detalleClase']);
+$router->get('/docente/clases/{id}/editar', [DocentePanelController::class, 'editClase']);
+$router->put('/docente/clases/{id}', [DocentePanelController::class, 'updateClase']);
+$router->delete('/docente/clases/{id}', [DocentePanelController::class, 'destroyClase']);
+$router->get('/docente/mi-perfil', [DocentePanelController::class, 'miPerfil']);

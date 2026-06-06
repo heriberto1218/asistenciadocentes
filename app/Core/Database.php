@@ -30,6 +30,8 @@ final class Database
                 email VARCHAR(150) NOT NULL UNIQUE,
                 password VARCHAR(255) NOT NULL,
                 is_admin BOOLEAN DEFAULT FALSE,
+                role VARCHAR(20) NOT NULL DEFAULT 'admin',
+                docente_id INT UNSIGNED NULL,
                 created_at DATETIME NOT NULL,
                 updated_at DATETIME NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
@@ -62,6 +64,7 @@ final class Database
                 aula VARCHAR(40) NOT NULL,
                 numero_horas TINYINT UNSIGNED NOT NULL,
                 firma VARCHAR(160) NULL,
+                firma_termino VARCHAR(160) NULL,
                 observaciones TEXT NULL,
                 created_at DATETIME NOT NULL,
                 updated_at DATETIME NOT NULL,
@@ -71,6 +74,7 @@ final class Database
         );
 
         self::addColumnIfMissing('clases_dictadas', 'firma', 'VARCHAR(160) NULL AFTER numero_horas');
+        self::addColumnIfMissing('clases_dictadas', 'firma_termino', 'VARCHAR(160) NULL AFTER firma');
         self::addColumnIfMissing('clases_dictadas', 'justificacion_dni', 'VARCHAR(15) NULL AFTER observaciones');
         self::addColumnIfMissing('clases_dictadas', 'justificacion_nombres', 'VARCHAR(120) NULL AFTER justificacion_dni');
         self::addColumnIfMissing('clases_dictadas', 'justificacion_apellidos', 'VARCHAR(120) NULL AFTER justificacion_nombres');
@@ -136,7 +140,25 @@ final class Database
         // Agregar columna justificacion_id si la tabla ya existia sin ella
         self::addColumnIfMissing('notificaciones', 'justificacion_id', 'INT UNSIGNED NULL AFTER clase_id');
 
+        // Agregar columnas role y docente_id a users para login de docentes
+        self::addColumnIfMissing('users', 'role', "VARCHAR(20) NOT NULL DEFAULT 'admin' AFTER is_admin");
+        self::addColumnIfMissing('users', 'docente_id', 'INT UNSIGNED NULL AFTER role');
+
+        // Tabla de configuraciones
+        self::connection()->exec(
+            "CREATE TABLE IF NOT EXISTS settings (
+                `key` VARCHAR(100) PRIMARY KEY,
+                `value` TEXT NOT NULL,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        self::seedSetting('working_hours_enabled', '0');
+        self::seedSetting('working_hours_start', '13:00');
+        self::seedSetting('working_hours_end', '23:59');
+
         self::seedAdmin();
+        self::seedDocentesUsers();
     }
 
     private static function config(): array
@@ -211,6 +233,23 @@ final class Database
         }
     }
 
+    private static function seedSetting(string $key, string $value): void
+    {
+        $stmt = self::connection()->prepare('SELECT COUNT(*) FROM settings WHERE `key` = :key');
+        $stmt->execute(['key' => $key]);
+
+        if ((int) $stmt->fetchColumn() === 0) {
+            $insert = self::connection()->prepare(
+                'INSERT INTO settings (`key`, `value`, updated_at) VALUES (:key, :value, :updated_at)'
+            );
+            $insert->execute([
+                'key' => $key,
+                'value' => $value,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+    }
+
     private static function seedAdmin(): void
     {
         $stmt = self::connection()->prepare('SELECT COUNT(*) FROM users WHERE email = :email');
@@ -220,11 +259,11 @@ final class Database
 
         if ((int) $stmt->fetchColumn() === 0) {
             $insert = self::connection()->prepare(
-                'INSERT INTO users (email, password, is_admin, created_at, updated_at) VALUES (:email, :password, 1, :created_at, :updated_at)'
+                "INSERT INTO users (email, password, is_admin, role, created_at, updated_at) VALUES (:email, :password, 1, 'admin', :created_at, :updated_at)"
             );
             $insert->execute([
                 'email'      => 'admin@test.com',
-                'password'   => 'admin123', // Contraseña guardada en texto plano
+                'password'   => 'admin123',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -233,13 +272,39 @@ final class Database
         }
 
         $update = self::connection()->prepare(
-            'UPDATE users SET password = :password, is_admin = 1, updated_at = :updated_at WHERE email = :email'
+            "UPDATE users SET password = :password, is_admin = 1, role = 'admin', updated_at = :updated_at WHERE email = :email"
         );
         $update->execute([
             'email' => 'admin@test.com',
             'password' => 'admin123',
             'updated_at' => $now,
         ]);
+    }
+
+    private static function seedDocentesUsers(): void
+    {
+        $now = date('Y-m-d H:i:s');
+        $docentes = self::connection()->query("SELECT id, dni, nombres, apellidos FROM docentes")->fetchAll();
+
+        foreach ($docentes as $docente) {
+            $dni = (string) $docente['dni'];
+            $stmt = self::connection()->prepare('SELECT COUNT(*) FROM users WHERE docente_id = :docente_id');
+            $stmt->execute(['docente_id' => $docente['id']]);
+
+            if ((int) $stmt->fetchColumn() === 0) {
+                $insert = self::connection()->prepare(
+                    "INSERT INTO users (email, password, is_admin, role, docente_id, created_at, updated_at)
+                     VALUES (:email, :password, 0, 'docente', :docente_id, :created_at, :updated_at)"
+                );
+                $insert->execute([
+                    'email'       => $dni,
+                    'password'    => $dni,
+                    'docente_id'  => $docente['id'],
+                    'created_at'  => $now,
+                    'updated_at'  => $now,
+                ]);
+            }
+        }
     }
 
     private static function migrateOldNombresApellidos(): void

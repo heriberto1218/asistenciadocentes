@@ -7,7 +7,12 @@ use App\Models\Notificacion;
 $active = $active ?? '';
 $isAuthenticated = AuthMiddleware::isAuthenticated();
 $isAdmin = AuthMiddleware::isAdmin();
-$isAdminPage = strpos($_SERVER['REQUEST_URI'], '/admin') === 0;
+$isDocente = AuthMiddleware::isDocente();
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$isAdminPage = $requestPath === '/admin' || strpos($requestPath, '/admin/') === 0;
+$isDocenteLoginPage = $requestPath === '/docente/login';
+$isDocentePage = !$isDocenteLoginPage && ($requestPath === '/docente' || strpos($requestPath, '/docente/') === 0);
+$isDocenteRegisterPage = $requestPath === '/docentes/crear';
 
 // Cargar notificaciones para admin
 $_notifCount = 0;
@@ -47,13 +52,15 @@ if ($isAdmin && $isAdminPage) {
         }
 
         .brand-image { width: 78px; height: 78px; object-fit: contain; border-radius: 4px; display: block; }
-        .hero-logo { width: 110px; height: 110px; object-fit: contain; border-radius: 6px; box-shadow: 0 12px 30px rgba(0, 0, 0, .18); }
+        .hero-logo { width: 136px; height: 136px; object-fit: cover; border-radius: 8px; box-shadow: 0 16px 34px rgba(0, 0, 0, .2); }
         .main-menu { background: var(--cpu-navy); }
-        .main-menu .nav-link { color: #ffffff; font-size: 1.05rem; padding: 1.25rem 1rem; }
+        .main-menu .nav-link { color: #ffffff; font-size: 1.15rem; padding: 1.55rem 1rem; font-weight: 500; }
         .main-menu .nav-link.active, .main-menu .nav-link:hover { color: var(--cpu-cyan); }
-        .hero-band { background: linear-gradient(90deg, rgba(0, 74, 163, .95), rgba(0, 160, 214, .88)), linear-gradient(135deg, #093b83, #08b7d6); color: #ffffff; min-height: 170px; display: flex; align-items: center; }
-        .hero-band h1 { font-weight: 900; letter-spacing: 0; }
-        .hero-badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; background: rgba(18, 217, 239, .92); color: #061627; padding: 10px 14px; font-weight: 800; }
+        .main-menu .admin-login-link { color: rgba(255,255,255,.72); font-weight: 600; }
+        .hero-band { background: linear-gradient(90deg, #065cae 0%, #0bb5d4 100%); color: #ffffff; min-height: 250px; display: flex; align-items: center; }
+        .hero-shell { width: min(100% - 3rem, 1600px); margin: 0 auto; }
+        .hero-band h1 { font-weight: 900; letter-spacing: 0; line-height: 1.16; }
+        .hero-badge { display: inline-flex; align-items: center; gap: 10px; border-radius: 8px; background: rgba(18, 217, 239, .92); color: #061627; padding: 14px 18px; font-size: 1.05rem; font-weight: 800; }
         
         .page-card { border: 0; border-radius: 8px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.09); }
         .section-title { font-size: .78rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--cpu-blue); }
@@ -85,7 +92,11 @@ if ($isAdmin && $isAdminPage) {
         .toast-container { z-index: 1055; }
         .admin-login-link { opacity: .6; font-size: .88rem; transition: opacity .2s; }
         .admin-login-link:hover { opacity: 1; }
-        @media (max-width: 991px) { .main-menu .nav-link { padding: .75rem 0; } }
+        @media (max-width: 991px) {
+            .main-menu .nav-link { padding: .75rem 0; }
+            .hero-logo { width: 96px; height: 96px; }
+            .hero-band { min-height: 230px; }
+        }
 
         /* Notification bell */
         .notif-bell { position: relative; cursor: pointer; font-size: 1.25rem; color: #6b7280; transition: color .2s; }
@@ -102,7 +113,81 @@ if ($isAdmin && $isAdminPage) {
 </head>
 <body>
 
-<?php if ($isAdminPage): ?>
+<?php if ($isDocentePage): ?>
+    <!-- DOCENTE LAYOUT WITH SIDEBAR -->
+    <?php
+        $docenteNombres = $_SESSION['user']['docente_nombres'] ?? '';
+        $docenteApellidos = $_SESSION['user']['docente_apellidos'] ?? '';
+        $docenteDisplay = trim($docenteNombres . ' ' . $docenteApellidos);
+        if (empty($docenteDisplay)) {
+            $docenteDisplay = $_SESSION['user']['email'] ?? 'Docente';
+        }
+    ?>
+    <style>
+        .docente-sidebar { background: linear-gradient(180deg, #065f46, #0e7490) !important; }
+        .docente-sidebar .nav-link:hover,
+        .docente-sidebar .nav-link.active { background: rgba(255,255,255,0.1); border-left-color: #34d399; }
+        .docente-topbar { border-bottom: 3px solid #059669; }
+    </style>
+    <div class="admin-layout">
+        <aside class="admin-sidebar docente-sidebar">
+            <div class="admin-sidebar-header">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="/assets/logo-cpu-unamba.jpeg" alt="Logo" class="rounded" style="width:42px;height:42px;object-fit:contain;background:white;padding:2px;">
+                    <div>
+                        <div class="fw-bold text-white lh-1">CPU UNAMBA</div>
+                        <small style="color:#34d399;font-size:0.75rem;letter-spacing:0.5px;">Panel Docente</small>
+                    </div>
+                </div>
+            </div>
+            <nav class="admin-sidebar-nav">
+                <div class="px-3 mb-2 text-uppercase fw-bold" style="font-size:0.65rem;color:rgba(255,255,255,0.5);letter-spacing:1px;">Principal</div>
+                <a class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/docente/dashboard') === 0 ? 'active' : '' ?>" href="/docente/dashboard">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+                <a class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/docente/mis-clases') === 0 ? 'active' : '' ?>" href="/docente/mis-clases">
+                    <i class="bi bi-journal-text"></i> Mis Clases
+                </a>
+                <a class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/docente/mi-perfil') === 0 ? 'active' : '' ?>" href="/docente/mi-perfil">
+                    <i class="bi bi-person"></i> Mi Perfil
+                </a>
+
+                <div class="px-3 mb-2 mt-4 text-uppercase fw-bold" style="font-size:0.65rem;color:rgba(255,255,255,0.5);letter-spacing:1px;">Acciones</div>
+                <a class="nav-link" href="/clases/crear">
+                    <i class="bi bi-clock-history"></i> Registrar Clase
+                </a>
+                <a class="nav-link" href="/justificaciones/crear">
+                    <i class="bi bi-file-earmark-text"></i> Justificar Permiso
+                </a>
+            </nav>
+            <div class="p-3 border-top" style="border-color: rgba(255,255,255,0.1) !important;">
+                <a href="/" class="btn btn-outline-light btn-sm w-100 mb-2 py-2"><i class="bi bi-globe me-1"></i> Ir a Web Pública</a>
+                <form method="POST" action="/logout">
+                    <button type="submit" class="btn btn-danger btn-sm w-100 py-2"><i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión</button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-topbar docente-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted" style="font-size:0.9rem;"><i class="bi bi-calendar3 me-1"></i> <?= date('d M Y') ?></span>
+                    <div class="d-flex align-items-center gap-2 border-start ps-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white" style="width:36px;height:36px;background:linear-gradient(135deg,#059669,#0891b2);">
+                            <?= strtoupper(substr($docenteNombres, 0, 1)) . strtoupper(substr($docenteApellidos, 0, 1)) ?>
+                        </div>
+                        <span class="fw-semibold text-dark"><?= View::e($docenteDisplay) ?></span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="admin-content">
+                <?= $content ?>
+            </div>
+        </main>
+    </div>
+
+<?php elseif ($isAdminPage): ?>
     <!-- ADMIN LAYOUT WITH SIDEBAR -->
     <div class="admin-layout">
         <aside class="admin-sidebar">
@@ -256,13 +341,13 @@ if ($isAdmin && $isAdminPage) {
                         </a>
                     </div>
                     <div class="navbar-nav ms-auto gap-lg-2 align-items-lg-center">
-                        <?php if ($isAdmin): ?>
+                        <?php if ($isAdmin && !$isDocenteRegisterPage): ?>
                             <a class="btn btn-info btn-sm px-3 py-2 text-dark fw-bold rounded-pill" href="/admin/dashboard">
                                 <i class="bi bi-shield-lock-fill me-1"></i> Panel Admin
                             </a>
                         <?php endif; ?>
 
-                        <?php if ($isAuthenticated): ?>
+                        <?php if ($isAuthenticated && !$isDocenteRegisterPage): ?>
                             <span class="nav-link text-muted d-flex align-items-center gap-1 ms-lg-3">
                                 <i class="bi bi-person-circle"></i> <?= View::e($_SESSION['user']['email']); ?>
                             </span>
@@ -272,7 +357,10 @@ if ($isAdmin && $isAdminPage) {
                                 </button>
                             </form>
                         <?php else: ?>
-                            <a class="nav-link admin-login-link" href="/login" title="Acceso Administrador">
+                            <a class="nav-link admin-login-link me-2 <?= $isDocenteLoginPage ? 'active fw-bold' : '' ?>" href="/docente/login" title="Acceso Docente">
+                                <i class="bi bi-person-badge"></i> Docente Login
+                            </a>
+                            <a class="nav-link admin-login-link <?= $requestPath === '/login' ? 'active fw-bold' : '' ?>" href="/login" title="Acceso Administrador">
                                 <i class="bi bi-lock"></i> Admin Login
                             </a>
                         <?php endif; ?>
@@ -282,18 +370,18 @@ if ($isAdmin && $isAdminPage) {
         </nav>
 
         <section class="hero-band">
-            <div class="container py-4">
+            <div class="hero-shell py-4">
                 <div class="row align-items-center g-3">
-                    <div class="col-lg-7">
+                    <div class="col-lg-8">
                         <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-3">
                             <img class="hero-logo" src="/assets/logo-cpu-unamba.jpeg" alt="Logo CPU UNAMBA">
                             <div>
-                                <h1 class="display-5 mb-2">CENTRO PREUNIVERSITARIO</h1>
+                                <h1 class="display-3 mb-3">CENTRO<br>PREUNIVERSITARIO</h1>
                                 <p class="lead mb-0">Sistema de control de asistencia y horas dictadas.</p>
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-5 text-lg-end">
+                    <div class="col-lg-4 text-lg-end">
                         <span class="hero-badge"><i class="bi bi-calendar-check"></i> Registro academico</span>
                     </div>
                 </div>

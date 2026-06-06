@@ -102,25 +102,26 @@ $currentMonth = null;
 <body>
     <table>
         <tr>
-            <td class="title" colspan="8">CENTRO PREUNIVERSITARIO</td>
+            <td class="title" colspan="9">CENTRO PREUNIVERSITARIO</td>
         </tr>
         <tr>
-            <td class="subtitle" colspan="8"><?= View::e($subtitulo) ?></td>
+            <td class="subtitle" colspan="9"><?= View::e($subtitulo) ?></td>
         </tr>
         <tr>
             <th>Dia</th>
             <th>Tema desarrollado</th>
             <th>Fecha</th>
             <th>Hora de inicio</th>
+            <th>Firma inicio</th>
             <th>Hora termino</th>
+            <th>Firma termino</th>
             <th>Nro. de horas</th>
-            <th>Firma</th>
             <th>Observaciones</th>
         </tr>
 
         <?php if (!$clases): ?>
             <tr>
-                <td colspan="8" class="text-center">Aun no hay clases registradas.</td>
+                <td colspan="9" class="text-center">Aun no hay clases registradas.</td>
             </tr>
         <?php endif; ?>
 
@@ -130,7 +131,7 @@ $currentMonth = null;
                 if ($currentMonth !== null && $currentMonth !== $periodo):
             ?>
                 <tr class="total-row">
-                    <td colspan="5">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
+                    <td colspan="6">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
                     <td class="text-center"><?= View::e((string) ($totalesPorMes[$currentMonth] ?? 0)) ?></td>
                     <td></td>
                     <td></td>
@@ -145,15 +146,16 @@ $currentMonth = null;
                 </td>
                 <td class="text-center"><?= View::e(date('d/m/Y', strtotime($clase['fecha']))) ?></td>
                 <td class="text-center"><?= View::e(substr($clase['hora_inicio'], 0, 5)) ?></td>
-                <td class="text-center"><?= View::e(substr($clase['hora_termino'], 0, 5)) ?></td>
-                <td class="text-center fw-bold"><?= View::e((string) $clase['numero_horas']) ?></td>
                 <td class="text-center"><?= View::e($clase['firma'] ?? '') ?></td>
+                <td class="text-center"><?= View::e(substr($clase['hora_termino'], 0, 5)) ?></td>
+                <td class="text-center"><?= View::e($clase['firma_termino'] ?? '') ?></td>
+                <td class="text-center fw-bold"><?= View::e((string) $clase['numero_horas']) ?></td>
                 <td><?= View::e($clase['observaciones'] ?? '') ?></td>
             </tr>
 
             <?php if ($index === array_key_last($clases)): ?>
                 <tr class="total-row">
-                    <td colspan="5">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
+                    <td colspan="6">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
                     <td class="text-center"><?= View::e((string) ($totalesPorMes[$currentMonth] ?? 0)) ?></td>
                     <td></td>
                     <td></td>

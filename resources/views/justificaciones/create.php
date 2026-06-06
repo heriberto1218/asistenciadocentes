@@ -12,9 +12,11 @@ use App\Core\View;
                 <p class="text-secondary mb-0">Informa si asistiras a dictar clase o solicita un permiso justificado.</p>
             </div>
             <div class="d-flex gap-2">
+                <?php if (!\App\Http\Middleware\AuthMiddleware::isAuthenticated()): ?>
                 <a class="btn btn-outline-secondary" href="/docentes/crear">
                     <i class="bi bi-person-plus me-1"></i> Nuevo docente
                 </a>
+                <?php endif; ?>
                 <a class="btn btn-outline-secondary" href="/justificaciones">
                     <i class="bi bi-list me-1"></i> Ver justificaciones
                 </a>

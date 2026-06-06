@@ -4,14 +4,14 @@ use App\Core\View;
 
 ?>
 <div class="row justify-content-center">
-    <div class="col-12 col-xl-10">
+    <div class="col-12">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
             <div>
                 <span class="section-title">Modulo docentes</span>
                 <h1 class="h3 fw-bold mb-1"><?= View::e($heading ?? 'Registrar docente') ?></h1>
                 <p class="text-secondary mb-0"><?= View::e($description ?? 'Guarda la informacion del docente antes de registrar sus horas de clase.') ?></p>
             </div>
-            <a class="btn btn-outline-secondary" href="/docentes">
+            <a class="btn btn-outline-secondary px-3 py-2" href="/docentes">
                 <i class="bi bi-list-ul me-1"></i> Ver docentes
             </a>
         </div>

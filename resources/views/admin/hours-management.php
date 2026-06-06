@@ -126,9 +126,10 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                                     <th>Tema desarrollado</th>
                                     <th>Fecha</th>
                                     <th>Hora inicio</th>
+                                    <th>Firma inicio</th>
                                     <th>Hora término</th>
+                                    <th>Firma término</th>
                                     <th>Nro. horas</th>
-                                    <th>Firma</th>
                                     <th>Observaciones</th>
                                 </tr>
                             </thead>
@@ -148,16 +149,19 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                                         <input type="time" class="form-control <?= isset($errors['hora_inicio']) ? 'is-invalid' : '' ?>" id="hora_inicio" name="hora_inicio" value="<?= View::e(substr((string) ($clase['hora_inicio'] ?? ''), 0, 5)) ?>">
                                         <?php if (isset($errors['hora_inicio'])): ?><div class="invalid-feedback d-block"><?= View::e($errors['hora_inicio']) ?></div><?php endif; ?>
                                     </td>
+                                    <td style="min-width:120px">
+                                        <input class="form-control" name="firma" value="<?= View::e($clase['firma'] ?? '') ?>" placeholder="Firma inicio">
+                                    </td>
                                     <td style="min-width:150px">
                                         <input type="time" class="form-control <?= isset($errors['hora_termino']) ? 'is-invalid' : '' ?>" id="hora_termino" name="hora_termino" value="<?= View::e(substr((string) ($clase['hora_termino'] ?? ''), 0, 5)) ?>">
                                         <?php if (isset($errors['hora_termino'])): ?><div class="invalid-feedback d-block"><?= View::e($errors['hora_termino']) ?></div><?php endif; ?>
                                     </td>
+                                    <td style="min-width:120px">
+                                        <input class="form-control" name="firma_termino" value="<?= View::e($clase['firma_termino'] ?? '') ?>" placeholder="Firma término">
+                                    </td>
                                     <td style="min-width:130px">
                                         <input type="number" min="1" max="12" class="form-control text-center fw-bold <?= isset($errors['numero_horas']) ? 'is-invalid' : '' ?>" id="numero_horas" name="numero_horas" value="<?= View::e($clase['numero_horas'] ?? '') ?>">
                                         <?php if (isset($errors['numero_horas'])): ?><div class="invalid-feedback d-block"><?= View::e($errors['numero_horas']) ?></div><?php endif; ?>
-                                    </td>
-                                    <td style="min-width:150px">
-                                        <input class="form-control" id="firma" name="firma" value="<?= View::e($clase['firma'] ?? '') ?>" placeholder="Firma">
                                     </td>
                                     <td style="min-width:230px">
                                         <textarea class="form-control" id="observaciones" name="observaciones" rows="1" placeholder="Observaciones"><?= View::e($clase['observaciones'] ?? '') ?></textarea>
@@ -204,9 +208,10 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                         <th>Tema desarrollado</th>
                         <th>Fecha</th>
                         <th>Hora de inicio</th>
+                        <th>Firma inicio</th>
                         <th>Hora termino</th>
+                        <th>Firma termino</th>
                         <th>Nro. de horas</th>
-                        <th>Firma</th>
                         <th>Observaciones</th>
                         <th>JustificaciÃ³n</th>
                         <th>Acciones</th>
@@ -214,7 +219,7 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                 </thead>
                 <tbody>
                     <?php if (!$clases): ?>
-                        <tr><td colspan="11" class="text-secondary text-center p-4">Aun no hay horas dictadas registradas.</td></tr>
+                        <tr><td colspan="12" class="text-secondary text-center p-4">Aun no hay horas dictadas registradas.</td></tr>
                     <?php endif; ?>
 
                     <?php foreach ($clases as $registro): ?>
@@ -227,9 +232,10 @@ $submitIcon = $editingId ? 'bi-check2-circle' : 'bi-save';
                             <td><?= View::e($registro['tema'] ?: $registro['asignatura']) ?></td>
                             <td class="text-center"><?= View::e(date('d/m/Y', strtotime($registro['fecha']))) ?></td>
                             <td class="text-center"><?= View::e(substr((string) $registro['hora_inicio'], 0, 5)) ?></td>
-                            <td class="text-center"><?= View::e(substr((string) $registro['hora_termino'], 0, 5)) ?></td>
-                            <td class="text-center fw-bold"><?= View::e((string) $registro['numero_horas']) ?></td>
                             <td class="text-center"><?= View::e($registro['firma'] ?? '') ?></td>
+                            <td class="text-center"><?= View::e(substr((string) $registro['hora_termino'], 0, 5)) ?></td>
+                            <td class="text-center"><?= View::e($registro['firma_termino'] ?? '') ?></td>
+                            <td class="text-center fw-bold"><?= View::e((string) $registro['numero_horas']) ?></td>
                             <td><?= View::e($registro['observaciones'] ?? '') ?></td>
                             <td class="text-center">
                                 <?php if (!empty($registro['justificacion_motivo']) || !empty($registro['justificacion_archivo_path'])): ?>

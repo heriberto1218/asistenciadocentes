@@ -12,12 +12,29 @@ $isAdmin = AuthMiddleware::isAdmin();
         <h1 class="h3 fw-bold mb-1">Docentes</h1>
         <p class="text-secondary mb-0">Lista de docentes disponibles para registrar clases dictadas.</p>
     </div>
-    <a class="btn btn-primary" href="/docentes/crear">
-        <i class="bi bi-person-plus me-1"></i> Nuevo docente
-    </a>
+    <div class="d-flex gap-2">
+        <form method="GET" action="/docentes" class="d-flex gap-2">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input class="form-control" type="search" name="search" placeholder="Buscar por nombre o apellido" value="<?= View::e($search ?? '') ?>">
+                <?php if (!empty($search)): ?>
+                    <a class="btn btn-outline-secondary" href="/docentes">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </form>
+        <a class="btn btn-primary" href="/docentes/crear">
+            <i class="bi bi-person-plus me-1"></i> Nuevo docente
+        </a>
+    </div>
 </div>
 
-
+<?php if ($search !== '' && !$docentes): ?>
+    <div class="alert alert-info d-flex align-items-center gap-2">
+        <i class="bi bi-info-circle"></i> No se encontraron docentes con <strong>"<?= View::e($search) ?>"</strong>.
+    </div>
+<?php endif; ?>
 
 <div class="card page-card">
     <div class="table-responsive">
@@ -35,7 +52,7 @@ $isAdmin = AuthMiddleware::isAdmin();
             </thead>
             <tbody>
                 <?php if (!$docentes): ?>
-                    <tr><td colspan="5" class="text-secondary p-4">Aun no hay docentes registrados.</td></tr>
+                    <tr><td colspan="5" class="text-secondary p-4"><?= $search ? 'No se encontraron docentes con ese criterio.' : 'Aun no hay docentes registrados.' ?></td></tr>
                 <?php endif; ?>
                 <?php foreach ($docentes as $docente): ?>
                     <tr>

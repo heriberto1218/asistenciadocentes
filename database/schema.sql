@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(150) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     is_admin BOOLEAN DEFAULT FALSE,
+    role VARCHAR(20) NOT NULL DEFAULT 'admin',
+    docente_id INT UNSIGNED NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -37,6 +39,7 @@ CREATE TABLE IF NOT EXISTS clases_dictadas (
     aula VARCHAR(40) NOT NULL,
     numero_horas TINYINT UNSIGNED NOT NULL,
     firma VARCHAR(160) NULL,
+    firma_termino VARCHAR(160) NULL,
     observaciones TEXT NULL,
     justificacion_dni VARCHAR(15) NULL,
     justificacion_nombres VARCHAR(120) NULL,

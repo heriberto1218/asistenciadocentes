@@ -53,12 +53,12 @@ final class ClaseDictada
         $now = date('Y-m-d H:i:s');
         $stmt = Database::connection()->prepare(
             "INSERT INTO clases_dictadas
-                (docente_id, asignatura, tema, fecha, hora_inicio, hora_termino, aula, numero_horas, firma, observaciones,
+                (docente_id, asignatura, tema, fecha, hora_inicio, hora_termino, aula, numero_horas, firma, firma_termino, observaciones,
                  justificacion_dni, justificacion_nombres, justificacion_apellidos, justificacion_telefono, justificacion_motivo,
                  justificacion_clase, justificacion_aula, justificacion_archivo_path, justificacion_archivo_nombre,
                  justificacion_archivo_tipo, created_at, updated_at)
              VALUES
-                (:docente_id, :asignatura, :tema, :fecha, :hora_inicio, :hora_termino, :aula, :numero_horas, :firma, :observaciones,
+                (                 :docente_id, :asignatura, :tema, :fecha, :hora_inicio, :hora_termino, :aula, :numero_horas, :firma, :firma_termino, :observaciones,
                  :justificacion_dni, :justificacion_nombres, :justificacion_apellidos, :justificacion_telefono, :justificacion_motivo,
                  :justificacion_clase, :justificacion_aula, :justificacion_archivo_path, :justificacion_archivo_nombre,
                  :justificacion_archivo_tipo, :created_at, :updated_at)"
@@ -89,6 +89,7 @@ final class ClaseDictada
                 aula = :aula,
                 numero_horas = :numero_horas,
                 firma = :firma,
+                firma_termino = :firma_termino,
                 observaciones = :observaciones,
                 updated_at = :updated_at
              WHERE id = :id"
@@ -292,6 +293,7 @@ final class ClaseDictada
             'aula' => trim((string) $data['aula']),
             'numero_horas' => (int) $data['numero_horas'],
             'firma' => trim((string) ($data['firma'] ?? '')) ?: null,
+            'firma_termino' => trim((string) ($data['firma_termino'] ?? '')) ?: null,
             'observaciones' => trim((string) ($data['observaciones'] ?? '')) ?: null,
         ];
 

@@ -11,15 +11,26 @@ use App\Core\View;
                 <h1 class="h3 fw-bold mb-1">Registrar horas dictadas</h1>
                 <p class="text-secondary mb-0">Completa el horario, aula, numero de horas y observaciones de la clase.</p>
             </div>
-            <div class="d-flex gap-2">
-                <a class="btn btn-outline-secondary" href="/docentes/crear">
-                    <i class="bi bi-person-plus me-1"></i> Nuevo docente
-                </a>
-                <a class="btn btn-outline-secondary" href="/clases">
-                    <i class="bi bi-table me-1"></i> Ver registros
-                </a>
+            <div class="d-flex flex-column flex-sm-row gap-2 align-items-md-end">
+                <div class="d-flex gap-2">
+                    <?php if (!\App\Http\Middleware\AuthMiddleware::isAuthenticated()): ?>
+                    <a class="btn btn-outline-secondary" href="/docentes/crear">
+                        <i class="bi bi-person-plus me-1"></i> Nuevo docente
+                    </a>
+                    <?php endif; ?>
+                    <a class="btn btn-outline-secondary" href="/clases">
+                        <i class="bi bi-table me-1"></i> Ver registros
+                    </a>
+                </div>
             </div>
         </div>
+
+        <?php if ($workingHoursBlocked): ?>
+            <div class="border border-danger-subtle bg-danger-subtle text-danger-emphasis rounded-3 p-3 shadow-sm mb-3">
+                <i class="bi bi-clock-history me-1"></i>
+                <strong>Fuera del horario laborable.</strong> Solo se pueden registrar clases de <strong>13:00 a 23:59</strong>.
+            </div>
+        <?php endif; ?>
 
         <?php if (!$docentes): ?>
             <div class="border border-warning-subtle bg-warning-subtle text-warning-emphasis rounded-3 p-3 shadow-sm">
@@ -127,6 +138,22 @@ use App\Core\View;
                         </div>
                     </div>
 
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="firma">Firma inicio</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-pen"></i></span>
+                            <input class="form-control" id="firma" name="firma" value="<?= View::e($clase['firma'] ?? '') ?>" placeholder="Firma de inicio">
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="firma_termino">Firma término</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-pen"></i></span>
+                            <input class="form-control" id="firma_termino" name="firma_termino" value="<?= View::e($clase['firma_termino'] ?? '') ?>" placeholder="Firma de término">
+                        </div>
+                    </div>
+
                     <div class="col-12">
                         <label class="form-label fw-semibold" for="observaciones">Observaciones</label>
                         <textarea class="form-control" id="observaciones" name="observaciones" rows="4" placeholder="Escribe observaciones si corresponde"><?= View::e($clase['observaciones'] ?? '') ?></textarea>
@@ -151,7 +178,7 @@ use App\Core\View;
                     <a class="btn btn-light border" href="/clases">
                         <i class="bi bi-x-circle me-1"></i> Cancelar
                     </a>
-                    <button class="btn btn-primary px-4" type="submit" <?= !$docentes ? 'disabled' : '' ?>>
+                    <button class="btn btn-primary px-4" type="submit" <?= (!$docentes || $workingHoursBlocked) ? 'disabled' : '' ?>>
                         <i class="bi bi-save me-1"></i> Guardar clase
                     </button>
                 </div>

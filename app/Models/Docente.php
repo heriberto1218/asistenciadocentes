@@ -15,6 +15,19 @@ final class Docente
             ->fetchAll();
     }
 
+    public static function search(string $query): array
+    {
+        $like = '%' . $query . '%';
+        $stmt = Database::connection()->prepare(
+            "SELECT * FROM docentes
+             WHERE nombres LIKE :q OR apellidos LIKE :q2 OR CONCAT(apellidos, ', ', nombres) LIKE :q3
+             ORDER BY apellidos ASC, nombres ASC"
+        );
+        $stmt->execute(['q' => $like, 'q2' => $like, 'q3' => $like]);
+
+        return $stmt->fetchAll();
+    }
+
     public static function find(int $id): ?array
     {
         $stmt = Database::connection()->prepare('SELECT * FROM docentes WHERE id = :id');

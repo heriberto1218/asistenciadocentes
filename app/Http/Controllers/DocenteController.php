@@ -12,10 +12,14 @@ final class DocenteController
 {
     public function index(): string
     {
+        $search = trim((string) ($_GET['search'] ?? ''));
+        $docentes = $search !== '' ? Docente::search($search) : Docente::all();
+
         return View::render('docentes/index', [
             'title' => 'Docentes',
             'active' => 'docentes',
-            'docentes' => Docente::all(),
+            'docentes' => $docentes,
+            'search' => $search,
         ]);
     }
 
@@ -55,7 +59,7 @@ final class DocenteController
         }
 
         Docente::create($data);
-        $this->redirect('/docentes', 'Docente registrado correctamente.');
+        $this->redirect('/', 'Docente registrado correctamente.');
     }
 
     public function edit(string $id): string

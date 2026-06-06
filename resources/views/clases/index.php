@@ -83,9 +83,29 @@ $isAdmin = AuthMiddleware::isAdmin();
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="stat p-3 shadow-sm">
-            <div class="text-secondary small">Total general de horas</div>
+            <div class="text-secondary small">Total <?= $selectedMonth ? 'del mes' : 'general' ?> de horas</div>
             <div class="h3 mb-0 fw-bold"><?= View::e((string) $totalHoras) ?></div>
         </div>
+    </div>
+    <div class="col-md-8 d-flex align-items-end justify-content-md-end">
+        <form class="d-flex gap-2 align-items-end" method="GET" action="/clases">
+            <div>
+                <label class="form-label small fw-semibold mb-1" for="filterMes">Filtrar por mes</label>
+                <select class="form-select" name="mes" id="filterMes" onchange="this.form.submit()">
+                    <option value="">Todos los meses</option>
+                    <?php foreach (($mesesRegistrados ?? []) as $mes): ?>
+                        <option value="<?= View::e($mes['periodo']) ?>" <?= ($selectedMonth ?? '') === $mes['periodo'] ? 'selected' : '' ?>>
+                            <?= View::e($nombrePeriodo($mes['periodo'])) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php if ($selectedMonth): ?>
+                <a class="btn btn-outline-secondary" href="/clases">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            <?php endif; ?>
+        </form>
     </div>
 </div>
 
@@ -99,16 +119,17 @@ $isAdmin = AuthMiddleware::isAdmin();
                         <th>Tema desarrollado</th>
                         <th>Fecha</th>
                         <th>Hora de inicio</th>
+                        <th>Firma inicio</th>
                         <th>Hora termino</th>
+                        <th>Firma termino</th>
                         <th>Nro. de horas</th>
-                        <th>Firma</th>
                         <th>Observaciones</th>
                         <?php if ($isAdmin): ?><th>JustificaciÃ³n</th><?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (!$clases): ?>
-                        <tr><td colspan="<?= $isAdmin ? '9' : '8' ?>" class="text-secondary p-4 text-center">Aun no hay clases registradas.</td></tr>
+                        <tr><td colspan="<?= $isAdmin ? '10' : '9' ?>" class="text-secondary p-4 text-center">Aun no hay clases registradas.</td></tr>
                     <?php endif; ?>
 
                     <?php foreach ($clases as $index => $clase): ?>
@@ -117,7 +138,7 @@ $isAdmin = AuthMiddleware::isAdmin();
                             if ($currentMonth !== null && $currentMonth !== $periodo):
                         ?>
                             <tr class="total-row">
-                                <td colspan="5" class="text-end">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
+                                <td colspan="6" class="text-end">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
                                 <td class="text-center"><?= View::e((string) ($totalesPorMes[$currentMonth] ?? 0)) ?></td>
                                 <td></td>
                                 <td></td>
@@ -133,9 +154,10 @@ $isAdmin = AuthMiddleware::isAdmin();
                             </td>
                             <td class="text-center"><?= View::e(date('d/m/Y', strtotime($clase['fecha']))) ?></td>
                             <td class="text-center"><?= View::e(substr($clase['hora_inicio'], 0, 5)) ?></td>
-                            <td class="text-center"><?= View::e(substr($clase['hora_termino'], 0, 5)) ?></td>
-                            <td class="text-center fw-bold"><?= View::e((string) $clase['numero_horas']) ?></td>
                             <td class="text-center"><?= View::e($clase['firma'] ?? '') ?></td>
+                            <td class="text-center"><?= View::e(substr($clase['hora_termino'], 0, 5)) ?></td>
+                            <td class="text-center"><?= View::e($clase['firma_termino'] ?? '') ?></td>
+                            <td class="text-center fw-bold"><?= View::e((string) $clase['numero_horas']) ?></td>
                             <td><?= View::e($clase['observaciones'] ?? '') ?></td>
                             <?php if ($isAdmin): ?>
                                 <td class="text-center">
@@ -154,7 +176,7 @@ $isAdmin = AuthMiddleware::isAdmin();
 
                         <?php if ($index === array_key_last($clases)): ?>
                             <tr class="total-row">
-                                <td colspan="5" class="text-end">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
+                                <td colspan="6" class="text-end">Total de horas dictadas mes de <?= View::e($nombreMes($currentMonth)) ?></td>
                                 <td class="text-center"><?= View::e((string) ($totalesPorMes[$currentMonth] ?? 0)) ?></td>
                                 <td></td>
                                 <td></td>
